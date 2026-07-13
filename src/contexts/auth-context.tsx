@@ -1,0 +1,129 @@
+import type { Session } from '@supabase/supabase-js';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { supabase } from '@/lib/supabase';
+
+export type Profile = {
+  id: string;
+  username: string;
+  state: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type AuthResult = { error?: string; needsConfirmation?: boolean };
+
+type AuthContextValue = {
+  session: Session | null;
+  profile: Profile | null;
+  /** True until we know whether the user is signed in AND (if so) their profile is loaded. */
+  isLoading: boolean;
+  /** Signed in with a completed profile (username + state chosen). */
+  isOnboarded: boolean;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
+  signUp: (email: string, password: string) => Promise<AuthResult>;
+  signOut: () => Promise<void>;
+  completeOnboarding: (username: string, state: string) => Promise<AuthResult>;
+  refreshProfile: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) {
+    console.warn('[auth] failed to load profile:', error.message);
+    return null;
+  }
+  return (data as Profile) ?? null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [initialized, setInitialized] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  // Subscribe to auth state. This fires INITIAL_SESSION on mount with the persisted
+  // session (or null), which is what flips `initialized` to true.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setInitialized(true);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // (Re)load the profile whenever the signed-in user changes. Kept out of the
+  // onAuthStateChange callback on purpose — awaiting Supabase calls inside that
+  // callback can deadlock.
+  const userId = session?.user?.id ?? null;
+  useEffect(() => {
+    if (!initialized) return;
+    if (!userId) {
+      setProfile(null);
+      return;
+    }
+    let active = true;
+    setProfileLoading(true);
+    fetchProfile(userId)
+      .then((p) => {
+        if (active) setProfile(p);
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, initialized]);
+
+  const value = useMemo<AuthContextValue>(() => {
+    const refreshProfile = async () => {
+      if (userId) setProfile(await fetchProfile(userId));
+    };
+
+    return {
+      session,
+      profile,
+      isLoading: !initialized || profileLoading,
+      isOnboarded: Boolean(profile?.username && profile?.state),
+      async signIn(email, password) {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        return error ? { error: error.message } : {};
+      },
+      async signUp(email, password) {
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) return { error: error.message };
+        // When email confirmation is ON, no session is returned yet.
+        return { needsConfirmation: !data.session };
+      },
+      async signOut() {
+        await supabase.auth.signOut();
+      },
+      async completeOnboarding(username, state) {
+        const user = session?.user;
+        if (!user) return { error: 'You are not signed in.' };
+        const { error } = await supabase
+          .from('profiles')
+          .insert({ id: user.id, username, state });
+        if (error) return { error: error.message };
+        await refreshProfile();
+        return {};
+      },
+      refreshProfile,
+    };
+  }, [session, profile, initialized, profileLoading, userId]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
+  return ctx;
+}

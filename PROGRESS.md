@@ -5,11 +5,11 @@ _Last updated: 2026-07-13_
 A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Current status
-**Phase 0 — Foundations & "Hello Phone"** — nearly done (awaiting confirmation it boots on your phones).
+**Phase 1 — Backend & Accounts** — code foundation built; waiting on a Supabase project to connect and verify end-to-end.
 
 ## Phase checklist
-- [~] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router scaffolded · dedicated git repo (`main`) · 4-tab shell (Daily / Arcade / Leaderboard / Profile) with vector icons + brand accent · typecheck clean · expo-doctor 20/20. ▶ **Next:** run on your Android phone + iPhone to confirm boot.
-- [ ] **Phase 1 — Backend & Auth**: Supabase · sign up / log in · unique username · GPS state onboarding.
+- [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
+- [~] **Phase 1 — Backend & Accounts**: Supabase client + auth context · sign-in / sign-up / onboarding · username + GPS-detected state picker · DB schema (profiles + user_progress + RLS) · auth-gated routing. **Built, typechecks, bundles.** ▶ **Next (needs you):** create a Supabase project, add keys to `.env`, run the SQL, then we verify real sign-up on your phone.
 - [ ] **Phase 2 — Camera + AI verification core**: expo-camera capture → `verify-snap` Edge Function → verdict UI.
 - [ ] **Phase 3 — Daily challenge + streaks**: global daily item · streak logic · daily notification.
 - [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock.
@@ -18,12 +18,13 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 
 ## Tech stack
 - **App:** Expo (managed) SDK 57 · React Native 0.86 · React 19 · Expo Router · TypeScript
-- **Backend:** Supabase (Auth · Postgres · Storage · Edge Functions) — _not set up yet (Phase 1)_
+- **Backend:** Supabase (Auth · Postgres · RLS) — client wired up; **needs your project keys in `.env`** (see [supabase/README.md](supabase/README.md))
 - **AI:** cloud multimodal vision LLM via Edge Function — _not set up yet (Phase 2)_
 
 ## Devlog (build-in-public)
 LinkedIn drafts live in [docs/devlog/](docs/devlog/). One per feature/milestone.
 - [x] **#1** — Day 1: app boots on iOS + Android — _drafted, awaiting your screenshot + post_
+- [ ] **#2** — Accounts, usernames & state leaderboards — _queued: written once real sign-up is verified against Supabase_
 
 ## Legend
 `[ ]` not started · `[~]` in progress · `[x]` done
