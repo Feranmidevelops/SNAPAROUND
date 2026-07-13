@@ -1,8 +1,8 @@
-# SNAPARND — Build Plan (Phased Roadmap)
+# SNAPAROUND — Build Plan (Phased Roadmap)
 
 ## Context
 
-**What we're building:** SNAPARND, a cross-platform (iOS + Android) mobile game where users get a daily color/item challenge, take a **camera-only** photo that an AI verifies as a match, build a **daily streak**, and compete on a **per-state Nigerian leaderboard** (e.g. "you're #5 in Lagos"). A separate endless **arcade mode** (Easy/Medium for v1) provides skill-based play, scoring, and difficulty progression.
+**What we're building:** SNAPAROUND, a cross-platform (iOS + Android) mobile game where users get a daily color/item challenge, take a **camera-only** photo that an AI verifies as a match, build a **daily streak**, and compete on a **per-state Nigerian leaderboard** (e.g. "you're #5 in Lagos"). A separate endless **arcade mode** (Easy/Medium for v1) provides skill-based play, scoring, and difficulty progression.
 
 **Why phased:** This is the user's first React Native app. The full spec (5 pillars: target logic, framing, timers, scoring, HUD) is ambitious. We ship a lean-but-complete v1, prove the core loop on real phones, then layer complexity. This avoids the classic first-project trap of building everything at once and getting stuck.
 
@@ -96,7 +96,7 @@ Get the toolchain working before any features.
 - Add ESLint/Prettier; set up env/config (`app.config.ts` + EAS secrets — no secrets in the repo).
 - Set up an **Expo/EAS account**; run the blank app on **both phones** (Expo Go / dev build) and the Android emulator on Windows.
 - Bottom-tab shell: `Daily`, `Arcade`, `Leaderboard`, `Profile`.
-- **Done when:** blank tabbed app runs on your Android phone and iPhone → 📝 **devlog #1** ("Day 1: SNAPARND is alive — my first React Native app boots on iOS + Android"; shot: the app running side-by-side on both phones).
+- **Done when:** blank tabbed app runs on your Android phone and iPhone → 📝 **devlog #1** ("Day 1: SNAPAROUND is alive — my first React Native app boots on iOS + Android"; shot: the app running side-by-side on both phones).
 
 ### Phase 1 — Backend & Auth
 - Create Supabase project; wire `supabase-js` into the app with session persistence.
@@ -136,7 +136,7 @@ Get the toolchain working before any features.
 - Framing/occlusion feedback polish, empty/error/offline states.
 - **Security pass:** RLS audit (attempt cross-user reads), rate-limit `verify-snap`, validate all inputs.
 - App icon, splash, store listings. **EAS Build** for iOS + Android → **TestFlight** (iOS) + **Google Play internal testing** (Android).
-- **Done when:** a beta build is live on both test tracks → 📝 **devlog** ("SNAPARND is in beta! From zero React Native to shipping on TestFlight + Play"; shot: the TestFlight/Play listing + app icon).
+- **Done when:** a beta build is live on both test tracks → 📝 **devlog** ("SNAPAROUND is in beta! From zero React Native to shipping on TestFlight + Play"; shot: the TestFlight/Play listing + app icon).
 
 ---
 
@@ -166,7 +166,7 @@ Get the toolchain working before any features.
 ---
 
 ## Open Items (confirm during/after Phase 0)
-- **Brand spelling:** display name **SNAPARND** vs directory `SNAPAROUND` — confirm the intended name.
+- **Brand spelling:** display name **SNAPAROUND** vs directory `SNAPAROUND` — confirm the intended name.
 - **Daily attempts:** how many tries per day before the daily is locked (suggest 3).
 - **Notification time:** fixed for all, or user-chosen (suggest user-chosen in Profile).
 - **Final leaderboard metric:** streak for v1 as agreed; revisit once your real metric is decided (schema already supports points).

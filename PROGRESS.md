@@ -1,4 +1,4 @@
-# SNAPARND — Progress Tracker
+# SNAPAROUND — Progress Tracker
 
 _Last updated: 2026-07-13_
 
