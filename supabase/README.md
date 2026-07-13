@@ -7,10 +7,11 @@ One-time setup to connect SNAPAROUND to your own Supabase backend. Takes ~10 min
 2. **New project** → give it a name (e.g. `snaparound`), set a database password (save it), pick the region closest to Nigeria (e.g. **EU West** / London), and create it.
 3. Wait ~2 minutes for it to provision.
 
-## 2. Get your keys
-In the project: **Project Settings → API**. Copy:
-- **Project URL** (looks like `https://abcd1234.supabase.co`)
-- **anon / public** key (a long string — this is the *publishable* key, safe for the app)
+## 2. Get your URL and key
+- **Project URL** — click the green **Connect** button at the top of the dashboard (or **Settings → Data API**). Looks like `https://YOUR-REF.supabase.co`.
+- **Publishable key** — **Settings → API Keys** → under "Publishable key", copy the value starting with `sb_publishable_`. Safe for the app (protected by Row Level Security).
+
+> ⚠️ Do NOT use the **Secret key** (`sb_secret_...`) in the app — it bypasses security and this repo is public. It's for backend/Edge Functions only, in a later phase.
 
 ## 3. Add the keys to the app
 In the project root, copy `.env.example` to `.env` and paste your values:
