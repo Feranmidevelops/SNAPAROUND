@@ -11,16 +11,16 @@ Your Android phone and your iPhone **side by side**, both showing SNAPAROUND wit
 
 Day 1 of building in public. 🚀
 
-I'm building **SNAPAROUND** — a daily photo game. Every day you get a color or an item, you snap a photo of something that matches, and an AI decides if you nailed it. Keep your streak going, climb your state's leaderboard.
+I'm building SNAPAROUND — a daily photo game. Every day you get a color or an item, you snap a photo of something that matches, and an AI decides if you nailed it. Keep your streak going, climb your state's leaderboard.
 
 Here's the catch: I'd never written a single line of React Native before this week. First mobile app. Learning it all as I go.
 
-Today's win looks tiny but felt huge — the app boots on **both my iPhone and my Android phone from the same codebase**, with the four core tabs in place: Daily, Arcade, Leaderboard, Profile. One codebase, two platforms. 🤯
+Today's win looks tiny but felt huge — the app boots on both my iPhone and my Android phone from the same codebase, with the four core tabs in place: Daily, Arcade, Leaderboard, Profile. One codebase, two platforms. 🤯
 
 The stack I landed on (and why, as a beginner):
-• **Expo + React Native** — build for iOS AND Android without owning a Mac
-• **TypeScript** — catch my mistakes before the app does
-• **Supabase** next, for accounts + the leaderboard
+• Expo + React Native — build for iOS AND Android without owning a Mac
+• TypeScript — catch my mistakes before the app does
+• Supabase next, for accounts + the leaderboard
 
 Next up: real accounts and picking your username.
 
