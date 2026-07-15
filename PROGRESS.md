@@ -24,7 +24,7 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 ## Devlog (build-in-public)
 LinkedIn drafts live in [docs/devlog/](docs/devlog/). One per feature/milestone.
 - [x] **#1** — Day 1: app boots on iOS + Android — _drafted, awaiting your screenshot + post_
-- [ ] **#2** — Accounts, usernames & state leaderboards — _queued: written once real sign-up is verified against Supabase_
+- [x] **#2** — Accounts, usernames & state leaderboards — _drafted & ready to post ([docs/devlog/02-accounts-and-state-leaderboards.md](docs/devlog/02-accounts-and-state-leaderboards.md)); grab the sign-up-flow screenshot_
 
 ## Legend
 `[ ]` not started · `[~]` in progress · `[x]` done
