@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { getStateLeaderboard } from '@/lib/leaderboard';
 import {
   disableDailyReminder,
   formatReminderTime,
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const colors = Colors[scheme];
 
   const [streak, setStreak] = useState<{ current: number; longest: number } | null>(null);
+  const [rank, setRank] = useState<{ rank: number; state: string; total: number } | null>(null);
   const [reminder, setReminder] = useState<ReminderTime | null>(null);
   const [savingReminder, setSavingReminder] = useState(false);
   const [reminderError, setReminderError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function ProfileScreen() {
     getReminderTime().then(setReminder);
   }, []);
 
-  // Refresh the streak whenever Profile regains focus (e.g. after completing the daily).
+  // Refresh streak + state rank whenever Profile regains focus (e.g. after a daily snap).
   const userId = session?.user?.id;
   useFocusEffect(
     useCallback(() => {
@@ -66,6 +68,17 @@ export default function ProfileScreen() {
           if (active && data) {
             setStreak({ current: data.current_streak ?? 0, longest: data.longest_streak ?? 0 });
           }
+        });
+      // Rank comes from the same server-ranked leaderboard; limit 1 keeps the payload tiny
+      // since we only need our own standing (`me`), not the full list.
+      getStateLeaderboard(1)
+        .then((board) => {
+          if (active && board.me) {
+            setRank({ rank: board.me.rank, state: board.state ?? '', total: board.totalPlayers });
+          }
+        })
+        .catch(() => {
+          // Non-blocking: leave the rank row as "—" if it can't load.
         });
       return () => {
         active = false;
@@ -92,6 +105,8 @@ export default function ProfileScreen() {
 
   const streakValue = streak ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'}` : '—';
   const streakHint = streak && streak.longest > 0 ? `(best ${streak.longest})` : undefined;
+  const rankValue = rank ? `#${rank.rank}` : '—';
+  const rankHint = rank ? `of ${rank.total} in ${rank.state}` : undefined;
 
   return (
     <ThemedView style={styles.container}>
@@ -106,7 +121,7 @@ export default function ProfileScreen() {
           <Row label="State" value={profile?.state ?? '—'} />
           <Row label="Email" value={session?.user?.email ?? '—'} />
           <Row label="Streak" value={streakValue} hint={streakHint} />
-          <Row label="Rank" value="—" hint="(Phase 5)" />
+          <Row label="Rank" value={rankValue} hint={rankHint} />
         </ThemedView>
 
         {/* Daily reminder */}
@@ -156,7 +171,7 @@ function Chip({
   active: boolean;
   disabled?: boolean;
   onPress: () => void;
-  colors: (typeof Colors)['light'];
+  colors: typeof Colors.light | typeof Colors.dark;
 }) {
   return (
     <Pressable
