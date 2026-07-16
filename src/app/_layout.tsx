@@ -42,6 +42,7 @@ function RootNavigator() {
       {/* Signed in and onboarded → the app. */}
       <Stack.Protected guard={signedIn && isOnboarded}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="camera" options={{ animation: 'slide_from_bottom' }} />
       </Stack.Protected>
     </Stack>
   );
