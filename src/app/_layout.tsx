@@ -1,8 +1,10 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
+import { initNotifications } from '@/lib/notifications';
 
 function RootNavigator() {
   const { session, isOnboarded, isLoading } = useAuth();
@@ -50,6 +52,13 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+
+  // Set the notification handler + Android channel once, up front. Scheduling the
+  // actual reminder (and asking permission) happens when the user opts in on Profile.
+  useEffect(() => {
+    initNotifications().catch(() => {});
+  }, []);
+
   return (
     <AuthProvider>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>

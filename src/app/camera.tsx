@@ -11,15 +11,18 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Colors, Spacing } from '@/constants/theme';
+import { MAX_DAILY_ATTEMPTS, submitDailyAttempt, type DailySubmitResult } from '@/lib/daily';
 import { verifySnap, type Difficulty, type Verdict } from '@/lib/verify';
 
 type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 
 export default function CameraScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ prompt?: string; difficulty?: string }>();
+  const params = useLocalSearchParams<{ prompt?: string; difficulty?: string; mode?: string }>();
   const prompt = params.prompt?.trim() || 'something red';
   const difficulty: Difficulty = params.difficulty === 'medium' ? 'medium' : 'easy';
+  // Daily mode records each verified snap against today's global challenge + streak.
+  const isDaily = params.mode === 'daily';
 
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
@@ -31,6 +34,8 @@ export default function CameraScreen() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [daily, setDaily] = useState<DailySubmitResult | null>(null);
+  const [dailyError, setDailyError] = useState<string | null>(null);
 
   const close = () => router.back();
 
@@ -57,6 +62,8 @@ export default function CameraScreen() {
     setPhotoUri(null);
     setVerdict(null);
     setError(null);
+    setDaily(null);
+    setDailyError(null);
     setStage('camera');
   };
 
@@ -79,6 +86,13 @@ export default function CameraScreen() {
         return;
       }
       setVerdict(res.verdict);
+      if (isDaily) {
+        try {
+          setDaily(await submitDailyAttempt(res.verdict.match, res.verdict.confidence));
+        } catch {
+          setDailyError('Couldn’t record this attempt — check your connection, then reopen the Daily tab.');
+        }
+      }
       setStage('result');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong verifying your snap.');
@@ -120,6 +134,8 @@ export default function CameraScreen() {
   // --- Result -------------------------------------------------------------
   if (stage === 'result') {
     const matched = verdict?.match ?? false;
+    // In daily mode, retakes are only allowed while the server says tries remain.
+    const showRetake = isDaily ? Boolean(daily && !daily.locked) : true;
     return (
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.resultContainer}>
@@ -144,8 +160,24 @@ export default function CameraScreen() {
               {Math.round(verdict.confidence * 100)}% confident · {difficulty}
             </ThemedText>
           ) : null}
+
+          {isDaily && daily ? (
+            <ThemedText type="smallBold" style={[styles.center, { color: colors.tint }]}>
+              {daily.matched
+                ? `🔥 ${daily.currentStreak}-day streak!`
+                : daily.attemptsLeft > 0
+                  ? `${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`
+                  : 'Out of tries today — new challenge tomorrow'}
+            </ThemedText>
+          ) : null}
+          {isDaily && dailyError ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              {dailyError}
+            </ThemedText>
+          ) : null}
+
           <View style={styles.resultButtons}>
-            <Button label="Snap again" onPress={retake} />
+            {showRetake ? <Button label="Snap again" onPress={retake} /> : null}
             <Button label="Done" variant="secondary" onPress={close} />
           </View>
         </SafeAreaView>
