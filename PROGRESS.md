@@ -5,7 +5,7 @@ _Last updated: 2026-07-16_
 A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Current status
-**Phase 3 — Daily challenge + streaks — built & wired.** The daily loop runs on the Android emulator: the Daily tab pulls today's global challenge + your streak via `get_daily`, the camera records each verified snap through `submit_daily` (3-attempt cap + streak advance, all server-side), plus an optional local daily reminder. The `verify-snap` Edge Function is now **deployed** with the `OPENAI_API_KEY` secret wired, and the full app → function → OpenAI chain is confirmed. ▶ **Next (needs you):** add billing/credit to the OpenAI account — calls currently return `insufficient_quota` — then we confirm a live ✅/❌ verdict + streak bump.
+**Phase 3 — Daily challenge + streaks — built & wired.** The daily loop runs on the Android emulator: the Daily tab pulls today's global challenge + your streak via `get_daily`, the camera records each verified snap through `submit_daily` (3-attempt cap + streak advance, all server-side), plus an optional local daily reminder. The `verify-snap` Edge Function is now **deployed** with the `OPENAI_API_KEY` secret wired, and the full app → function → OpenAI chain is confirmed. Phase 5's **per-state leaderboard is also live** (ranked by current streak) and verified on the emulator. ▶ **Next (needs you):** add billing/credit to the OpenAI account — calls currently return `insufficient_quota` — then we confirm a live ✅/❌ verdict + streak bump.
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
@@ -13,7 +13,7 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 - [x] **Phase 2 — Camera + AI verification core**: expo-camera capture (camera-only) → resize/compress (expo-image-manipulator) → `verify-snap` Edge Function (OpenAI vision) → verdict UI. Client verified on the emulator; **function deployed + `OPENAI_API_KEY` secret wired**, and the app → function → OpenAI pipeline confirmed. ▶ **Next (needs you):** add OpenAI billing (calls return `insufficient_quota` until then) to see a live verdict.
 - [x] **Phase 3 — Daily challenge + streaks**: global daily item (same for everyone, rolls over at Africa/Lagos midnight) · 3-attempt/day cap + streak logic, all server-side in `submit_daily` · optional local daily reminder (expo-notifications; degrades gracefully in Expo Go). Migration `0002` applied to Supabase; `get_daily` verified live on the emulator.
 - [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock.
-- [ ] **Phase 5 — Leaderboard + Profile**: per-state streak ranking · profile rank · weekly/monthly announcements.
+- [~] **Phase 5 — Leaderboard + Profile**: **per-state streak ranking live** — `get_state_leaderboard` RPC (SECURITY DEFINER, exposes only username + streaks) + Leaderboard screen (your-rank card, medals, "you" highlight), **verified on the emulator** (migration `0003` applied). ▶ Still to do: surface the rank on the Profile tab, and weekly/monthly winner announcements.
 - [ ] **Phase 6 — Polish & store beta**: hardening · EAS builds · TestFlight + Play internal.
 
 ## Tech stack
