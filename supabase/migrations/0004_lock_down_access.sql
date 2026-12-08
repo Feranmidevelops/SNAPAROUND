@@ -21,3 +21,11 @@ revoke insert, update, delete, truncate on public.user_progress from anon, authe
 drop policy if exists "daily_submissions_insert_own" on public.daily_submissions;
 drop policy if exists "daily_submissions_update_own" on public.daily_submissions;
 revoke insert, update, delete, truncate on public.daily_submissions from anon, authenticated;
+
+-- 3. challenge_pool + daily_challenges: server-only. The app gets today's challenge
+--    from get_daily(), so it never needs to read these tables. Hiding the pool also
+--    stops anyone from working out future dailies from the pool ids.
+drop policy if exists "challenge_pool_select" on public.challenge_pool;
+drop policy if exists "daily_challenges_select" on public.daily_challenges;
+revoke all on public.challenge_pool from anon, authenticated;
+revoke all on public.daily_challenges from anon, authenticated;

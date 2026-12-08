@@ -132,5 +132,26 @@ select is(
   'a player can still read their own daily history'
 );
 
+-- challenge_pool + daily_challenges: server-only, so future dailies stay secret ------
+insert into public.daily_challenges (on_date, prompt, type)
+values ((now() at time zone 'Africa/Lagos')::date + 1, 'tomorrow''s secret', 'object');
+
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000a', 'select prompt from public.challenge_pool'),
+  '{"error": "42501"}'::jsonb,
+  'players cannot read the challenge pool'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000a', 'select prompt from public.daily_challenges'),
+  '{"error": "42501"}'::jsonb,
+  'players cannot read daily challenges directly, including tomorrow''s'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$insert into public.daily_challenges (on_date, prompt, type) values ('2030-01-01', 'easy one', 'object')$$),
+  '42501',
+  'players cannot plant their own daily challenge'
+);
+
 select * from finish();
 rollback;
