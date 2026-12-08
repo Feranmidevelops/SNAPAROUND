@@ -28,18 +28,32 @@ npx expo start -c
 ```
 
 ## 4. Create the database tables
-1. In Supabase: **SQL Editor → New query**.
-2. Run every file in `supabase/migrations/` **in number order** (`0001`, `0002`, …): open it,
-   copy the whole file, paste it in, and click **Run**. Each file is safe to re-run, but
-   later files tighten what earlier ones set up, so if you re-run an earlier file, re-run
-   every file after it too.
-3. Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
+**With the Supabase CLI (recommended).** From the project root:
+
+```
+npx supabase login
+npx supabase link --project-ref YOUR-PROJECT-REF
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
+```
+
+The dry run lists the migrations it would apply. Always pass `--remote`: without it, newer
+CLIs push to a *local* Supabase stack if one is running on your machine. The CLI records
+which migrations it has applied, so later `db push --remote` runs only add the new ones.
+
+**Or by hand.** In Supabase: **SQL Editor → New query**, then run every file in
+`supabase/migrations/` **in number order** (`0001`, `0002`, …): open it, copy the whole file,
+paste it in, and click **Run**. Each file is safe to re-run, but later files tighten what
+earlier ones set up, so if you re-run an earlier file, re-run every file after it too.
+
+Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
    `daily_challenges`, `daily_submissions` and `ai_usage` tables, all with Row Level
    Security enabled.
 
-> `0004`–`0007` are the security pass:
+> `0004`–`0009` are the security pass:
 > - Players can't write their own streaks or attempts, or change their profile after onboarding.
-> - Each function can only be called by the roles that need it.
+> - Each function can only be called by the roles that need it, and each table grants players only
+>   the reads the app needs (newer Supabase projects grant nothing by default, older ones grant everything).
 > - Daily results are recorded only by the `verify-snap` Edge Function (see `supabase/functions/README.md`).
 >
 > Don't skip them.
@@ -51,6 +65,14 @@ With the Supabase CLI and a local stack running:
 
 ```
 supabase test db
+```
+
+Supabase's own checker should show only three warnings, for `get_daily`,
+`get_state_leaderboard` and `is_username_available`. Those are the app's API functions,
+and players are meant to call them:
+
+```
+npx supabase db advisors --remote
 ```
 
 ## 5. Turn off email confirmation (for now)
