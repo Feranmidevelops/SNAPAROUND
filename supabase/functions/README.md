@@ -42,9 +42,11 @@ you tap **Use this photo** on the camera screen.
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible Chat Completions endpoint, so another provider can be tried with secrets alone. |
 | `AI_CALLS_PER_DAY` | `10` | Photo checks each player gets per day (Lagos time). A try handed back after a model failure still uses one. |
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to every Edge Function
-automatically — don't set them yourself. The service role key never leaves the server; the
-function uses it to check the player's login and to call the server-only database functions.
+Supabase provides `SUPABASE_URL` and the project's secret key to every Edge Function
+automatically — don't set them yourself. The function reads the key from
+`SUPABASE_SECRET_KEYS` (new projects) or the legacy `SUPABASE_SERVICE_ROLE_KEY` (older ones).
+The key never leaves the server; the function uses it to check the player's login and to
+call the server-only database functions.
 
 ### What it does
 
