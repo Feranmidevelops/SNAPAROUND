@@ -261,5 +261,32 @@ select is(
   'a player can still change their own username and state'
 );
 
+-- profiles: the sign-up date breaks leaderboard ties, so it can't be backdated ---------
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000b',
+    $$update public.profiles set created_at = '2000-01-01' where id = '00000000-0000-4000-8000-00000000000b'$$),
+  '42501',
+  'a player cannot backdate their profile'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000d',
+    $$insert into public.profiles (id, username, state, created_at)
+      values ('00000000-0000-4000-8000-00000000000d', 'dayo', 'Lagos', '2000-01-01')$$),
+  '42501',
+  'a new player cannot sign up with an old date'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000d',
+    $$insert into public.profiles (id, username, state)
+      values ('00000000-0000-4000-8000-00000000000d', 'dayo', 'Lagos')$$),
+  'ok',
+  'signing up with just a username and state still works'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000b', 'delete from public.profiles'),
+  '42501',
+  'a player cannot delete profiles'
+);
+
 select * from finish();
 rollback;

@@ -92,3 +92,9 @@ alter table public.profiles add constraint profiles_username_format
 
 create unique index if not exists profiles_username_lower_key
   on public.profiles (lower(username));
+
+-- 7. profiles: players may only set their username and state. The sign-up date breaks
+--    leaderboard ties, so created_at (and updated_at) can't be written from the app.
+revoke insert, update, delete, truncate on public.profiles from authenticated;
+grant insert (id, username, state) on public.profiles to authenticated;
+grant update (username, state) on public.profiles to authenticated;
