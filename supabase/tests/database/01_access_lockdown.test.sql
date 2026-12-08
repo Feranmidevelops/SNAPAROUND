@@ -67,5 +67,36 @@ select is(
   'the profile trigger creates a progress row for each player'
 );
 
+-- user_progress: readable by its owner, never writable from the app ----------------
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$update public.user_progress set current_streak = 9999, longest_streak = 9999
+      where user_id = '00000000-0000-4000-8000-00000000000a'$$),
+  '42501',
+  'a player cannot set their own streak'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000c',
+    $$insert into public.user_progress (user_id, current_streak)
+      values ('00000000-0000-4000-8000-00000000000c', 50)$$),
+  '42501',
+  'a player cannot create a progress row with a head start'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a', 'delete from public.user_progress'),
+  '42501',
+  'a player cannot delete progress rows'
+);
+select is(
+  (select current_streak from public.user_progress where user_id = '00000000-0000-4000-8000-00000000000a'),
+  0,
+  'the streak is unchanged after those attempts'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000a', 'select user_id from public.user_progress'),
+  '[{"user_id": "00000000-0000-4000-8000-00000000000a"}]'::jsonb,
+  'a player can still read their own progress, and only theirs'
+);
+
 select * from finish();
 rollback;
