@@ -43,9 +43,10 @@ async function callerId(req: Request): Promise<string | null> {
   return data.user.id;
 }
 
-// Paid vision calls allowed per player per day (Lagos time). Generous for real play;
-// stops one account from running up the AI bill.
-const AI_CALLS_PER_DAY = Math.max(1, Number(Deno.env.get("AI_CALLS_PER_DAY") ?? "30") || 30);
+// Paid vision calls allowed per player per day (Lagos time). A daily try uses one, and a
+// try handed back after a model failure still counts here, so this also limits retries.
+// Plenty for 3 tries plus the odd outage; stops one account from running up the AI bill.
+const AI_CALLS_PER_DAY = Math.max(1, Number(Deno.env.get("AI_CALLS_PER_DAY") ?? "10") || 10);
 
 /** Takes one AI call from the player's daily allowance. False when it's used up. */
 async function takeAiCall(userId: string): Promise<boolean> {
