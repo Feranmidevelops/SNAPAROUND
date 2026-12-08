@@ -12,18 +12,16 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Colors, Spacing } from '@/constants/theme';
 import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
-import { verifySnap, type Difficulty, type Verdict } from '@/lib/verify';
+import { verifySnap, type Verdict } from '@/lib/verify';
 
 type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 
 export default function CameraScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ prompt?: string; difficulty?: string; mode?: string }>();
-  // Daily mode: the server judges the photo against today's challenge and records the
-  // try + streak itself, so the prompt passed in here is only for display.
-  const isDaily = params.mode === 'daily';
-  const requestedPrompt = params.prompt?.trim() || 'something red';
-  const difficulty: Difficulty = isDaily ? 'easy' : params.difficulty === 'medium' ? 'medium' : 'easy';
+  // The camera is for the daily: the server judges the photo against today's challenge and
+  // records the try + streak itself, so the prompt passed in here is only for display.
+  const params = useLocalSearchParams<{ prompt?: string }>();
+  const requestedPrompt = params.prompt?.trim() || "today's challenge";
 
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
@@ -36,7 +34,7 @@ export default function CameraScreen() {
   const [error, setError] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [daily, setDaily] = useState<DailyResult | null>(null);
-  // What the photo was actually judged against (for the daily, the server's own prompt).
+  // What the photo was actually judged against (the server's own prompt).
   const [judgedPrompt, setJudgedPrompt] = useState<string | null>(null);
   const prompt = judgedPrompt ?? requestedPrompt;
 
@@ -81,11 +79,7 @@ export default function CameraScreen() {
       const out = await rendered.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
       if (!out.base64) throw new Error('Could not read the image data.');
 
-      const res = await verifySnap(
-        isDaily
-          ? { mode: 'daily', base64: out.base64 }
-          : { mode: 'practice', base64: out.base64, prompt: requestedPrompt, difficulty },
-      );
+      const res = await verifySnap(out.base64);
       setDaily(res.daily);
       if (!res.ok) {
         setError(res.error);
@@ -135,8 +129,8 @@ export default function CameraScreen() {
   // --- Result -------------------------------------------------------------
   if (stage === 'result') {
     const matched = verdict?.match ?? false;
-    // In daily mode, retakes are only allowed while the server says tries remain.
-    const showRetake = isDaily ? Boolean(daily && !daily.locked) : true;
+    // Retakes are only allowed while the server says tries remain.
+    const showRetake = Boolean(daily && !daily.locked);
     return (
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.resultContainer}>
@@ -158,11 +152,11 @@ export default function CameraScreen() {
           ) : null}
           {verdict ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {Math.round(verdict.confidence * 100)}% confident · {difficulty}
+              {Math.round(verdict.confidence * 100)}% confident
             </ThemedText>
           ) : null}
 
-          {isDaily && daily ? (
+          {daily ? (
             <ThemedText type="smallBold" style={[styles.center, { color: colors.tint }]}>
               {daily.matched
                 ? `🔥 ${daily.currentStreak}-day streak!`
