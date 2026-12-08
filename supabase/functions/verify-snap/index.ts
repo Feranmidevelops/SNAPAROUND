@@ -153,19 +153,27 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!aiResp.ok) {
-    const detail = await aiResp.text();
-    console.error("OpenAI error", aiResp.status, detail);
+    const detail = await aiResp.text().catch(() => "");
+    console.error("OpenAI error", aiResp.status, detail.slice(0, 500));
     return json({ error: `Vision model error (${aiResp.status}).` }, 502);
   }
 
-  const data = await aiResp.json();
-  const content: string = data?.choices?.[0]?.message?.content ?? "";
-
-  let parsed: { match?: boolean; confidence?: number; reason?: string };
+  let content = "";
   try {
-    parsed = JSON.parse(content);
+    const data = await aiResp.json();
+    const raw = data?.choices?.[0]?.message?.content;
+    content = typeof raw === "string" ? raw : "";
   } catch {
-    console.error("Unparseable model content:", content);
+    return json({ error: "Could not read the vision model response." }, 502);
+  }
+
+  let parsed: { match?: unknown; confidence?: unknown; reason?: unknown };
+  try {
+    const value = JSON.parse(content);
+    if (!value || typeof value !== "object") throw new Error("not an object");
+    parsed = value;
+  } catch {
+    console.error("Unparseable model content:", content.slice(0, 500));
     return json({ error: "Could not parse the vision model response." }, 502);
   }
 
