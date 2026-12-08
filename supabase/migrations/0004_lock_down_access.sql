@@ -15,3 +15,9 @@
 drop policy if exists "progress_insert_own" on public.user_progress;
 drop policy if exists "progress_update_own" on public.user_progress;
 revoke insert, update, delete, truncate on public.user_progress from anon, authenticated;
+
+-- 2. daily_submissions: same rule. Attempts and verdicts are recorded only by the
+--    server, so the 3-tries-a-day cap can't be reset from the app.
+drop policy if exists "daily_submissions_insert_own" on public.daily_submissions;
+drop policy if exists "daily_submissions_update_own" on public.daily_submissions;
+revoke insert, update, delete, truncate on public.daily_submissions from anon, authenticated;

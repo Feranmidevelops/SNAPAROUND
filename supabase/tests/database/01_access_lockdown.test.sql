@@ -98,5 +98,39 @@ select is(
   'a player can still read their own progress, and only theirs'
 );
 
+-- daily_submissions: the 3-tries cap can't be reset from the app -------------------
+insert into public.daily_submissions (user_id, on_date, attempts)
+values ('00000000-0000-4000-8000-00000000000a', (now() at time zone 'Africa/Lagos')::date, 3);
+
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    'update public.daily_submissions set attempts = 0, verdict = true'),
+  '42501',
+  'a player cannot reset their daily attempts or mark the day as won'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000b',
+    $$insert into public.daily_submissions (user_id, on_date, verdict)
+      values ('00000000-0000-4000-8000-00000000000b', (now() at time zone 'Africa/Lagos')::date, true)$$),
+  '42501',
+  'a player cannot insert a winning daily result'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a', 'delete from public.daily_submissions'),
+  '42501',
+  'a player cannot delete today''s attempts to start over'
+);
+select is(
+  (select attempts from public.daily_submissions where user_id = '00000000-0000-4000-8000-00000000000a'),
+  3,
+  'the attempt count is unchanged after those attempts'
+);
+select is(
+  jsonb_array_length(pg_temp.query_as('00000000-0000-4000-8000-00000000000a',
+    'select on_date from public.daily_submissions')),
+  1,
+  'a player can still read their own daily history'
+);
+
 select * from finish();
 rollback;
