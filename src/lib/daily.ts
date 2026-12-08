@@ -25,6 +25,14 @@ export type DailyStatus = {
 
 export type Daily = { challenge: DailyChallenge; status: DailyStatus };
 
+/** A daily snap's outcome, as recorded by the server (see verify-snap). */
+export type DailyResult = DailyStatus & {
+  /** Whether this specific attempt matched. */
+  matched: boolean;
+  /** No more attempts today (either matched or attempts exhausted). */
+  locked: boolean;
+};
+
 /** Result of recording one verified snap against the daily. */
 export type DailySubmitResult = DailyStatus & {
   /** Whether this specific attempt matched. */
@@ -49,6 +57,13 @@ function normalizeStatus(raw: RawStatus | null | undefined): DailyStatus {
     currentStreak: Number(raw?.current_streak) || 0,
     longestStreak: Number(raw?.longest_streak) || 0,
   };
+}
+
+/** Read the daily record that verify-snap sends back with a daily snap. */
+export function toDailyResult(raw: unknown): DailyResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as RawStatus & { matched?: boolean; locked?: boolean };
+  return { ...normalizeStatus(r), matched: Boolean(r.matched), locked: Boolean(r.locked) };
 }
 
 /**
