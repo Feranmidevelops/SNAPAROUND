@@ -17,7 +17,7 @@ function RootNavigator() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.tint} />
+        <ActivityIndicator color={colors.tintText} />
       </View>
     );
   }
@@ -50,8 +50,27 @@ function RootNavigator() {
   );
 }
 
+// The navigator paints its own background behind screens and during transitions. Without
+// these, it stays the stock white or black and flashes between the cream or navy screens.
+function navigationTheme(scheme: 'light' | 'dark') {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const colors = Colors[scheme];
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.tintText,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.miss,
+    },
+  };
+}
+
 export default function RootLayout() {
-  const scheme = useColorScheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   // Set the notification handler + Android channel once, up front. Scheduling the
   // actual reminder (and asking permission) happens when the user opts in on Profile.
@@ -61,7 +80,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={navigationTheme(scheme)}>
         <RootNavigator />
       </ThemeProvider>
     </AuthProvider>
