@@ -288,5 +288,43 @@ select is(
   'a player cannot delete profiles'
 );
 
+-- Leaderboard: usernames and streaks only, and a sensible size ------------------------
+-- 150 more players in Lagos, so the board is bigger than its cap.
+insert into auth.users (id)
+select ('00000000-0000-4000-9000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, 150) g;
+insert into public.profiles (id, username, state)
+select ('00000000-0000-4000-9000-' || lpad(g::text, 12, '0'))::uuid, 'player_' || g, 'Lagos'
+from generate_series(1, 150) g;
+
+select is(
+  (select count(*) from jsonb_array_elements(
+     pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_state_leaderboard(50) as r')
+       -> 0 -> 'r' -> 'top') e
+   where e ? 'user_id'),
+  0::bigint,
+  'leaderboard rows don''t expose user ids'
+);
+select is(
+  jsonb_array_length(
+    pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_state_leaderboard(100000) as r')
+      -> 0 -> 'r' -> 'top'),
+  100,
+  'the leaderboard returns at most 100 rows however many are asked for'
+);
+select is(
+  (pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_state_leaderboard(5) as r')
+     -> 0 -> 'r' ->> 'total_players')::int,
+  152,
+  'the player count still covers everyone in the state'
+);
+select is(
+  (select count(*) from jsonb_array_elements(
+     pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_state_leaderboard(200) as r')
+       -> 0 -> 'r' -> 'top') e
+   where (e ->> 'is_you')::boolean and e ->> 'username' = 'bayo'),
+  1::bigint,
+  'a player''s own row is still marked as theirs'
+);
+
 select * from finish();
 rollback;

@@ -98,3 +98,77 @@ create unique index if not exists profiles_username_lower_key
 revoke insert, update, delete, truncate on public.profiles from authenticated;
 grant insert (id, username, state) on public.profiles to authenticated;
 grant update (username, state) on public.profiles to authenticated;
+
+-- 8. get_state_leaderboard: same board as 0003, but rows no longer carry user ids (the
+--    app only needs is_you to highlight the player's own row), and the size is capped at
+--    100 so one call can't dump a whole state.
+create or replace function public.get_state_leaderboard(p_limit integer default 50)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_limit  integer := least(greatest(coalesce(p_limit, 50), 1), 100);
+  v_state  text;
+  v_result json;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select state into v_state from public.profiles where id = v_uid;
+  if v_state is null then
+    return json_build_object(
+      'state', null, 'total_players', 0, 'me', null, 'top', '[]'::json
+    );
+  end if;
+
+  with ranked as (
+    select
+      p.id                                as user_id,
+      p.username,
+      coalesce(up.current_streak, 0)      as current_streak,
+      coalesce(up.longest_streak, 0)      as longest_streak,
+      rank() over (
+        order by coalesce(up.current_streak, 0) desc,
+                 coalesce(up.longest_streak, 0) desc,
+                 p.created_at asc
+      )                                   as rank
+    from public.profiles p
+    left join public.user_progress up on up.user_id = p.id
+    where p.state = v_state
+  )
+  select json_build_object(
+    'state', v_state,
+    'total_players', (select count(*) from ranked),
+    'me', (
+      select json_build_object(
+        'rank',           r.rank,
+        'username',       r.username,
+        'current_streak', r.current_streak,
+        'longest_streak', r.longest_streak
+      )
+      from ranked r
+      where r.user_id = v_uid
+    ),
+    'top', coalesce((
+      select json_agg(json_build_object(
+        'rank',           r.rank,
+        'username',       r.username,
+        'current_streak', r.current_streak,
+        'longest_streak', r.longest_streak,
+        'is_you',         (r.user_id = v_uid)
+      ) order by r.rank)
+      from (select * from ranked order by rank limit v_limit) r
+    ), '[]'::json)
+  )
+  into v_result;
+
+  return v_result;
+end;
+$$;
+
+revoke execute on function public.get_state_leaderboard(integer) from public, anon;
+grant execute on function public.get_state_leaderboard(integer) to authenticated;
