@@ -24,12 +24,27 @@ const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
 const OPENAI_BASE_URL = (Deno.env.get("OPENAI_BASE_URL") ?? "https://api.openai.com/v1")
   .replace(/\/+$/, "");
 
-// Supabase provides both of these to every Edge Function automatically. The service role
-// key never leaves the server; it lets this function check tokens and call server-only RPCs.
+// Supabase provides the URL and a server key to every Edge Function automatically. The key
+// never leaves the server; it runs as the service_role, which lets this function check
+// tokens and call the server-only RPCs.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const admin = SUPABASE_URL && SERVICE_ROLE_KEY
-  ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+
+/** The project's secret key (sb_secret_...), or the legacy service role key on older projects. */
+function serverKey(): string | undefined {
+  try {
+    // New projects: a JSON object of secret keys by name; every project has "default".
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    if (typeof keys?.default === "string" && keys.default) return keys.default;
+  } catch {
+    // Not set or not JSON: fall back to the legacy key below.
+  }
+  // Legacy JWT key, deprecated by Supabase in early 2027.
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || undefined;
+}
+
+const SERVER_KEY = serverKey();
+const admin = SUPABASE_URL && SERVER_KEY
+  ? createClient(SUPABASE_URL, SERVER_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   : null;
