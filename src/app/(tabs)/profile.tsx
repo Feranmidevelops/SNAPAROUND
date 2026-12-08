@@ -103,7 +103,7 @@ export default function ProfileScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.avatar, { backgroundColor: colors.backgroundElement }]}>
-          <Ionicons name="person" size={44} color={colors.tint} />
+          <Ionicons name="person" size={44} color={colors.tintText} />
         </View>
         <ThemedText type="subtitle">{profile?.username ?? 'Your profile'}</ThemedText>
 
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
         {/* Daily reminder */}
         <ThemedView type="backgroundElement" style={styles.card}>
           <View style={styles.reminderHeader}>
-            <Ionicons name="notifications-outline" size={20} color={colors.tint} />
+            <Ionicons name="notifications-outline" size={20} color={colors.tintText} />
             <ThemedText type="smallBold">Daily reminder</ThemedText>
           </View>
           <ThemedText type="small" themeColor="textSecondary">
@@ -175,7 +175,7 @@ function Chip({
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
       ]}>
-      <ThemedText type="small" style={{ color: active ? '#ffffff' : colors.text, fontWeight: '600' }}>
+      <ThemedText type="small" style={{ color: active ? colors.onTint : colors.text, fontWeight: '600' }}>
         {label}
       </ThemedText>
     </Pressable>
