@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Difficulty } from '@/lib/verify';
 
 /** Attempts a user gets at the daily challenge before it locks for the day.
- *  Keep in sync with the cap enforced in submit_daily() (0002 migration). */
+ *  Keep in sync with the cap in begin_daily_attempt() (0005 migration). */
 export const MAX_DAILY_ATTEMPTS = 3;
 
 /** The global item everyone gets today (same for all players, Wordle-style). */
@@ -27,14 +27,6 @@ export type Daily = { challenge: DailyChallenge; status: DailyStatus };
 
 /** A daily snap's outcome, as recorded by the server (see verify-snap). */
 export type DailyResult = DailyStatus & {
-  /** Whether this specific attempt matched. */
-  matched: boolean;
-  /** No more attempts today (either matched or attempts exhausted). */
-  locked: boolean;
-};
-
-/** Result of recording one verified snap against the daily. */
-export type DailySubmitResult = DailyStatus & {
   /** Whether this specific attempt matched. */
   matched: boolean;
   /** No more attempts today (either matched or attempts exhausted). */
@@ -90,28 +82,5 @@ export async function getDaily(): Promise<Daily> {
       difficulty: 'easy',
     },
     status: normalizeStatus(raw?.status),
-  };
-}
-
-/**
- * Record one verified snap against today's daily. Safe to call on both a match and a
- * miss — the server counts the attempt, caps at MAX_DAILY_ATTEMPTS, and advances the
- * streak only on the first success of the day.
- */
-export async function submitDailyAttempt(
-  matched: boolean,
-  confidence: number,
-): Promise<DailySubmitResult> {
-  const { data, error } = await supabase.rpc('submit_daily', {
-    p_verdict: matched,
-    p_confidence: confidence,
-  });
-  if (error) throw new Error(error.message);
-
-  const raw = data as (RawStatus & { matched?: boolean; locked?: boolean }) | null;
-  return {
-    ...normalizeStatus(raw),
-    matched: Boolean(raw?.matched),
-    locked: Boolean(raw?.locked),
   };
 }
