@@ -142,5 +142,120 @@ select is(
   'players cannot look up another player''s daily status'
 );
 
+-- The old shortcut: a player reporting their own verdict -----------------------------
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a', 'select public.submit_daily(true, 1)'),
+  '42883',
+  'submit_daily no longer exists, so players can''t report their own win'
+);
+select is(
+  (select current_streak from public.user_progress where user_id = '00000000-0000-4000-8000-00000000000a'),
+  0,
+  'ada''s streak hasn''t moved without a photo'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$select public.finish_daily_attempt('00000000-0000-4000-8000-00000000000a',
+        (now() at time zone 'Africa/Lagos')::date, true, 1)$$),
+  '42501',
+  'players cannot record a verdict themselves'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$select public.refund_daily_attempt('00000000-0000-4000-8000-00000000000a',
+        (now() at time zone 'Africa/Lagos')::date)$$),
+  '42501',
+  'players cannot hand themselves tries back'
+);
+
+-- Finishing a try: the server records what the AI said --------------------------------
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000d',
+      (now() at time zone 'Africa/Lagos')::date, true, 1)$$),
+  '{"error": "P0001"}'::jsonb,
+  'a verdict can''t be recorded without a try in progress'
+);
+
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$);
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000a',
+      (now() at time zone 'Africa/Lagos')::date, false, 0.3)$$),
+  '{"matched": false, "locked": false, "completed": false, "attempts_used": 1,
+    "attempts_left": 2, "current_streak": 0, "longest_streak": 0}'::jsonb,
+  'a miss uses up the try and leaves the streak alone'
+);
+
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$);
+select is(
+  pg_temp.server($$public.refund_daily_attempt('00000000-0000-4000-8000-00000000000a',
+      (now() at time zone 'Africa/Lagos')::date)$$) ->> 'attempts_used',
+  '1',
+  'if the AI call fails, the player gets that try back'
+);
+
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$);
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000a',
+      (now() at time zone 'Africa/Lagos')::date, true, 0.9)$$),
+  '{"matched": true, "locked": true, "completed": true, "attempts_used": 2,
+    "attempts_left": 1, "current_streak": 1, "longest_streak": 1}'::jsonb,
+  'a match completes the day and starts a streak'
+);
+select is(
+  pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$) -> 'ok',
+  'false'::jsonb,
+  'no more tries once the day is won'
+);
+select pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000a',
+    (now() at time zone 'Africa/Lagos')::date, true, 0.95)$$);
+select is(
+  (select current_streak from public.user_progress where user_id = '00000000-0000-4000-8000-00000000000a'),
+  1,
+  'a second match on the same day doesn''t count twice'
+);
+select pg_temp.server($$public.refund_daily_attempt('00000000-0000-4000-8000-00000000000a',
+    (now() at time zone 'Africa/Lagos')::date)$$);
+select is(
+  (select attempts from public.daily_submissions where user_id = '00000000-0000-4000-8000-00000000000a'),
+  2,
+  'a won day can''t have tries refunded'
+);
+
+-- Streak rules: consecutive days add one, a gap starts again at one -------------------
+update public.user_progress
+set current_streak = 5, longest_streak = 5,
+    last_daily_completed_on = (now() at time zone 'Africa/Lagos')::date - 1
+where user_id = '00000000-0000-4000-8000-00000000000c';
+update public.user_progress
+set current_streak = 9, longest_streak = 9,
+    last_daily_completed_on = (now() at time zone 'Africa/Lagos')::date - 3
+where user_id = '00000000-0000-4000-8000-00000000000d';
+
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000c')$$);
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000d')$$);
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000c',
+      (now() at time zone 'Africa/Lagos')::date, true, 7)$$) -> 'current_streak',
+  '6'::jsonb,
+  'yesterday''s streak of 5 becomes 6'
+);
+select is(
+  (select confidence from public.daily_submissions where user_id = '00000000-0000-4000-8000-00000000000c'),
+  1::numeric,
+  'confidence is stored between 0 and 1 whatever the AI said'
+);
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000d',
+      (now() at time zone 'Africa/Lagos')::date, true, 0.8)$$) - 'matched' - 'locked'
+      - 'completed' - 'attempts_used' - 'attempts_left',
+  '{"current_streak": 1, "longest_streak": 9}'::jsonb,
+  'after missing days the streak restarts at 1 and the best streak is kept'
+);
+select is(
+  pg_temp.server($$public.finish_daily_attempt('00000000-0000-4000-8000-00000000000c', '2020-01-01', true, 1)$$),
+  '{"error": "P0001"}'::jsonb,
+  'verdicts can only be recorded for today or a try that started yesterday'
+);
+
 select * from finish();
 rollback;

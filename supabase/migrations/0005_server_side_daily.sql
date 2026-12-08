@@ -166,3 +166,98 @@ $$;
 
 revoke execute on function public.begin_daily_attempt(uuid) from public, anon, authenticated;
 grant execute on function public.begin_daily_attempt(uuid) to service_role;
+
+-- 4. finish_daily_attempt: records what the AI decided for a try begun with
+--    begin_daily_attempt(), and advances the streak on the first match of that day.
+--    p_on_date is the day the try started, so a snap sent just before midnight still
+--    counts for that day. Confidence is clamped to 0-1 whatever the model returned.
+create or replace function public.finish_daily_attempt(
+  p_user uuid, p_on_date date, p_matched boolean, p_confidence numeric
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today      date := (now() at time zone 'Africa/Lagos')::date;
+  v_matched    boolean := coalesce(p_matched, false);
+  v_confidence numeric := least(greatest(coalesce(p_confidence, 0), 0), 1);
+  v_sub        public.daily_submissions;
+  v_prog       public.user_progress;
+  v_streak     integer;
+begin
+  if p_on_date is null or p_on_date < v_today - 1 or p_on_date > v_today then
+    raise exception 'That try is too old to record.';
+  end if;
+
+  select * into v_sub
+  from public.daily_submissions
+  where user_id = p_user and on_date = p_on_date
+  for update;
+  if not found or v_sub.attempts < 1 then
+    raise exception 'No daily try in progress.';
+  end if;
+
+  -- Once a day is won it stays won; a second match in flight changes nothing.
+  if not v_sub.verdict then
+    update public.daily_submissions
+    set verdict = v_matched, confidence = v_confidence, updated_at = now()
+    where user_id = p_user and on_date = p_on_date;
+
+    if v_matched then
+      select * into v_prog from public.user_progress where user_id = p_user for update;
+      if v_prog.last_daily_completed_on is null or v_prog.last_daily_completed_on < p_on_date then
+        v_streak := case
+          when v_prog.last_daily_completed_on = p_on_date - 1 then v_prog.current_streak + 1
+          else 1
+        end;
+        update public.user_progress
+        set current_streak          = v_streak,
+            longest_streak          = greatest(longest_streak, v_streak),
+            last_daily_completed_on = p_on_date,
+            updated_at              = now()
+        where user_id = p_user;
+      end if;
+    end if;
+  end if;
+
+  select * into v_sub from public.daily_submissions where user_id = p_user and on_date = p_on_date;
+  return jsonb_build_object(
+    'matched', v_matched,
+    'locked',  v_sub.verdict or v_sub.attempts >= 3
+  ) || public.daily_status_for(p_user, p_on_date);
+end;
+$$;
+
+revoke execute on function public.finish_daily_attempt(uuid, date, boolean, numeric)
+  from public, anon, authenticated;
+grant execute on function public.finish_daily_attempt(uuid, date, boolean, numeric) to service_role;
+
+-- 5. refund_daily_attempt: hands a try back when the AI call itself failed (network or
+--    provider error), so players aren't punished for outages. A won day is never touched,
+--    and the AI call cap still limits how often this can happen.
+create or replace function public.refund_daily_attempt(p_user uuid, p_on_date date)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.daily_submissions
+  set attempts = attempts - 1, updated_at = now()
+  where user_id = p_user and on_date = p_on_date and not verdict and attempts > 0;
+  return public.daily_status_for(p_user, p_on_date);
+end;
+$$;
+
+revoke execute on function public.refund_daily_attempt(uuid, date) from public, anon, authenticated;
+grant execute on function public.refund_daily_attempt(uuid, date) to service_role;
+
+-- 6. Retire the old shortcut that let the app report its own verdict.
+drop function if exists public.submit_daily(boolean, numeric);
+
+-- 7. Confidence is always a 0-1 score.
+alter table public.daily_submissions drop constraint if exists daily_submissions_confidence_range;
+alter table public.daily_submissions add constraint daily_submissions_confidence_range
+  check (confidence is null or (confidence >= 0 and confidence <= 1));
