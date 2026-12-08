@@ -101,7 +101,11 @@ const SYSTEM_PROMPT = [
 
 type Judgement =
   | { ok: true; match: boolean; confidence: number; reason: string }
-  | { ok: false; error: string };
+  // handBack: the model was down or timed out, so the player shouldn't lose the try.
+  // A reply that arrived but couldn't be read is not handed back: the photo itself can
+  // provoke one (e.g. writing in the shot asking for a broken answer when it doesn't
+  // match), and a free retry would let a player keep trying past the daily cap.
+  | { ok: false; error: string; handBack: boolean };
 
 /** Ask the vision model whether the photo shows the target, then apply the confidence gate. */
 async function judge(imageBase64: string, target: string): Promise<Judgement> {
@@ -140,13 +144,13 @@ async function judge(imageBase64: string, target: string): Promise<Judgement> {
       body: JSON.stringify(requestBody),
     });
   } catch (_e) {
-    return { ok: false, error: "Could not reach the vision model." };
+    return { ok: false, error: "Could not reach the vision model.", handBack: true };
   }
 
   if (!aiResp.ok) {
     const detail = await aiResp.text().catch(() => "");
     console.error("OpenAI error", aiResp.status, detail.slice(0, 500));
-    return { ok: false, error: `Vision model error (${aiResp.status}).` };
+    return { ok: false, error: `Vision model error (${aiResp.status}).`, handBack: true };
   }
 
   let content = "";
@@ -155,7 +159,7 @@ async function judge(imageBase64: string, target: string): Promise<Judgement> {
     const raw = data?.choices?.[0]?.message?.content;
     content = typeof raw === "string" ? raw : "";
   } catch {
-    return { ok: false, error: "Could not read the vision model response." };
+    return { ok: false, error: "Could not read the vision model response.", handBack: true };
   }
 
   let parsed: { match?: unknown; confidence?: unknown; reason?: unknown };
@@ -165,7 +169,7 @@ async function judge(imageBase64: string, target: string): Promise<Judgement> {
     parsed = value;
   } catch {
     console.error("Unparseable model content:", content.slice(0, 500));
-    return { ok: false, error: "Could not parse the vision model response." };
+    return { ok: false, error: "Could not parse the vision model response.", handBack: false };
   }
 
   const modelMatch = parsed.match === true;
@@ -194,7 +198,8 @@ type DailyStatus = {
  *   2. take one AI call from the player's daily allowance
  *   3. judge the photo against the server's prompt (the daily is always Easy)
  *   4. record the verdict and advance the streak
- * If the AI call or the save fails, the try is handed back.
+ * If the model is down or times out, or the save fails, the try is handed back. A reply
+ * that can't be read counts as a miss (see Judgement).
  */
 async function dailySnap(userId: string, imageBase64: string): Promise<Response> {
   const { data: begun, error: beginError } = await admin!.rpc("begin_daily_attempt", {
@@ -239,11 +244,14 @@ async function dailySnap(userId: string, imageBase64: string): Promise<Response>
     return json({ error: "You've reached today's limit for photo checks. Try again tomorrow." }, 429);
   }
 
-  const result = await judge(imageBase64, prompt);
-  if (!result.ok) {
+  const judged = await judge(imageBase64, prompt);
+  if (!judged.ok && judged.handBack) {
     await refund();
-    return json({ error: result.error }, 502);
+    return json({ error: judged.error }, 502);
   }
+  const result = judged.ok
+    ? judged
+    : { match: false, confidence: 0, reason: "We couldn't make out that snap, so it counts as a miss." };
 
   const { data: finished, error: finishError } = await admin!.rpc("finish_daily_attempt", {
     p_user: userId,
