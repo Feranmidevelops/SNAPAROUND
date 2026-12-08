@@ -64,6 +64,10 @@ async function takeAiCall(userId: string): Promise<boolean> {
 // The daily is played at Easy: the model must say it matches with at least 60% confidence.
 const MATCH_THRESHOLD = 0.6;
 
+// Give up on the model after this long, so a hung request hands the try back instead of
+// being cut off by the Edge Function time limit with the try still counted.
+const AI_TIMEOUT_MS = 20_000;
+
 // No CORS headers on purpose: the iOS/Android app doesn't need them, and leaving them off
 // means web pages can't call this function from a visitor's browser.
 function json(body: unknown, status = 200): Response {
@@ -127,6 +131,7 @@ async function judge(imageBase64: string, target: string): Promise<Judgement> {
   let aiResp: Response;
   try {
     aiResp = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
