@@ -277,13 +277,16 @@ async function dailySnap(userId: string, imageBase64: string): Promise<Response>
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!OPENAI_API_KEY) return json({ error: "Server is missing OPENAI_API_KEY." }, 500);
+  // Needed to check the login, so this one has to come first.
   if (!admin) return json({ error: "Server is missing its Supabase settings." }, 500);
 
   // Only signed-in players. The gateway's JWT check alone isn't enough: the app's public
   // key passes it too, and it may be switched off for the newer API keys.
   const userId = await callerId(req);
   if (!userId) return json({ error: "Please sign in again." }, 401);
+
+  // Checked after the login so strangers can't tell how the server is set up.
+  if (!OPENAI_API_KEY) return json({ error: "The photo checker isn't set up yet." }, 500);
 
   let payload: unknown;
   try {
