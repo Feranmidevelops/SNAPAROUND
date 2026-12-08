@@ -191,5 +191,34 @@ select is(
   'signed-in players still get today''s daily from get_daily'
 );
 
+-- profiles: private to their owner; usernames are checked through a function ----------
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000a', 'select username from public.profiles'),
+  '[{"username": "ada"}]'::jsonb,
+  'a player can see their own profile and nobody else''s'
+);
+select is(
+  pg_temp.query_as(null, 'select username from public.profiles', 'anon'),
+  '{"error": "42501"}'::jsonb,
+  'logged-out callers cannot list profiles'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000c',
+    $$select public.is_username_available('BAYO') as ok$$) -> 0 ->> 'ok',
+  'false',
+  'a taken username is reported as unavailable, whatever the case'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000c',
+    $$select public.is_username_available('new_player') as ok$$) -> 0 ->> 'ok',
+  'true',
+  'a free username is reported as available'
+);
+select is(
+  pg_temp.try_as(null, $$select public.is_username_available('ada')$$, 'anon'),
+  '42501',
+  'logged-out callers cannot probe usernames'
+);
+
 select * from finish();
 rollback;

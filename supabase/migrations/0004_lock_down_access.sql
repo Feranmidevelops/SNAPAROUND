@@ -42,3 +42,34 @@ revoke execute on function public.submit_daily(boolean, numeric) from public, an
 revoke execute on function public.get_state_leaderboard(integer) from public, anon;
 grant execute on function public.get_daily() to authenticated;
 grant execute on function public.get_state_leaderboard(integer) to authenticated;
+
+-- 5. profiles: each player sees only their own row. Other players' usernames reach the
+--    app only through the leaderboard function, and sign-up checks whether a username
+--    is free with is_username_available() instead of reading the whole table.
+drop policy if exists "profiles_select_all" on public.profiles;
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own"
+  on public.profiles for select
+  to authenticated
+  using (auth.uid() = id);
+revoke all on public.profiles from anon;
+
+create or replace function public.is_username_available(p_username text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+  return not exists (
+    select 1 from public.profiles where lower(username) = lower(trim(p_username))
+  );
+end;
+$$;
+
+revoke execute on function public.is_username_available(text) from public, anon;
+grant execute on function public.is_username_available(text) to authenticated;
