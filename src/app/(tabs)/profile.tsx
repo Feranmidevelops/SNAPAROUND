@@ -18,7 +18,6 @@ import {
   setDailyReminder,
   type ReminderTime,
 } from '@/lib/notifications';
-import { supabase } from '@/lib/supabase';
 
 function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -59,26 +58,18 @@ export default function ProfileScreen() {
     useCallback(() => {
       if (!userId) return;
       let active = true;
-      supabase
-        .from('user_progress')
-        .select('current_streak, longest_streak')
-        .eq('user_id', userId)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (active && data) {
-            setStreak({ current: data.current_streak ?? 0, longest: data.longest_streak ?? 0 });
-          }
-        });
-      // Rank comes from the same server-ranked leaderboard; limit 1 keeps the payload tiny
-      // since we only need our own standing (`me`), not the full list.
+      // Both come from our own standing on the server-ranked leaderboard (`me`), so the
+      // streak matches what other players see, missed days included. Limit 1 keeps the
+      // payload tiny since we don't need the full list here.
       getStateLeaderboard(1)
         .then((board) => {
           if (active && board.me) {
+            setStreak({ current: board.me.currentStreak, longest: board.me.longestStreak });
             setRank({ rank: board.me.rank, state: board.state ?? '', total: board.totalPlayers });
           }
         })
         .catch(() => {
-          // Non-blocking: leave the rank row as "—" if it can't load.
+          // Non-blocking: leave the streak and rank rows as "—" if they can't load.
         });
       return () => {
         active = false;
