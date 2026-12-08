@@ -16,7 +16,7 @@ export function Button({ label, onPress, loading, disabled, variant = 'primary' 
   const colors = Colors[scheme];
   const isPrimary = variant === 'primary';
   const backgroundColor = isPrimary ? colors.tint : colors.backgroundElement;
-  const textColor = isPrimary ? '#ffffff' : colors.text;
+  const textColor = isPrimary ? colors.onTint : colors.text;
   const isDisabled = disabled || loading;
 
   return (
