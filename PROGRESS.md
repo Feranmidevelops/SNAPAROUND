@@ -17,6 +17,8 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 
 The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org, Central EU) has migrations `0001`–`0009` and `verify-snap` deployed. Supabase's security advisor shows only the three intended API functions.
 
+**New look:** the app uses the Retro palette (PR #10). Navy and cream are the text and page, orange is the brand, yellow is for streaks, teal means a match and red a miss, in light and dark. Each colour's job is described at the top of `src/constants/theme.ts`.
+
 ▶ **Next (needs you):**
 1. Paste the publishable key into `.env`.
 2. Pick the AI provider and set its key as a secret.
