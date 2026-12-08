@@ -18,6 +18,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.110.3";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 // Swappable without a code change; defaults to a cheap, vision-capable model.
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
+// Any OpenAI-compatible Chat Completions endpoint works, so another provider can be tried
+// with secrets alone (OPENAI_BASE_URL + OPENAI_MODEL + its key in OPENAI_API_KEY).
+const OPENAI_BASE_URL = (Deno.env.get("OPENAI_BASE_URL") ?? "https://api.openai.com/v1")
+  .replace(/\/+$/, "");
 
 // Supabase provides both of these to every Edge Function automatically. The service role
 // key never leaves the server; it lets this function check tokens and call server-only RPCs.
@@ -127,7 +131,7 @@ async function judge(imageBase64: string, target: string, difficulty: Difficulty
 
   let aiResp: Response;
   try {
-    aiResp = await fetch("https://api.openai.com/v1/chat/completions", {
+    aiResp = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
