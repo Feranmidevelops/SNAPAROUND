@@ -60,16 +60,12 @@ type Difficulty = "easy" | "medium";
 // Difficulty confidence gates (Easy lenient, Medium strict).
 const THRESHOLDS: Record<Difficulty, number> = { easy: 0.6, medium: 0.8 };
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
+// No CORS headers on purpose: the iOS/Android app doesn't need them, and leaving them off
+// means web pages can't call this function from a visitor's browser.
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
   });
 }
 
@@ -268,7 +264,6 @@ async function dailySnap(userId: string, imageBase64: string): Promise<Response>
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!OPENAI_API_KEY) return json({ error: "Server is missing OPENAI_API_KEY." }, 500);
   if (!admin) return json({ error: "Server is missing its Supabase settings." }, 500);
