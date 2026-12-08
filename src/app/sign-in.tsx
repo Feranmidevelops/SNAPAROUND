@@ -45,7 +45,7 @@ export default function SignInScreen() {
           </ThemedText>
 
           {!isSupabaseConfigured && (
-            <ThemedText type="small" style={styles.warning}>
+            <ThemedText type="small" themeColor="warning">
               ⚠️ Backend not configured yet. Add your Supabase keys to .env (see
               supabase/README.md).
             </ThemedText>
@@ -68,7 +68,7 @@ export default function SignInScreen() {
           />
 
           {error && (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" themeColor="miss">
               {error}
             </ThemedText>
           )}
@@ -81,7 +81,7 @@ export default function SignInScreen() {
             </ThemedText>
             <Link href="/sign-up" replace asChild>
               <Pressable>
-                <ThemedText type="small" style={styles.link}>
+                <ThemedText type="small" themeColor="tintText" style={styles.link}>
                   Create an account
                 </ThemedText>
               </Pressable>
@@ -99,8 +99,6 @@ const styles = StyleSheet.create({
   form: { padding: Spacing.four, gap: Spacing.three },
   title: { textAlign: 'center' },
   subtitle: { textAlign: 'center', marginBottom: Spacing.two },
-  warning: { color: '#B45309' },
-  error: { color: '#DC2626' },
   footerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: Spacing.two },
-  link: { color: '#FF6B35', fontWeight: '700' },
+  link: { fontWeight: '700' },
 });
