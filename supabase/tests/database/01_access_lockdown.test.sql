@@ -220,5 +220,46 @@ select is(
   'logged-out callers cannot probe usernames'
 );
 
+-- profiles: only real states and sensible usernames ------------------------------------
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$update public.profiles set state = 'Atlantis' where id = '00000000-0000-4000-8000-00000000000a'$$),
+  '23514',
+  'a profile''s state must be one of the 36 states or the FCT'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000c',
+    $$insert into public.profiles (id, username, state)
+      values ('00000000-0000-4000-8000-00000000000c', 'Ada', 'Kano')$$),
+  '23505',
+  'usernames are unique whatever the case'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000c',
+    $$insert into public.profiles (id, username, state)
+      values ('00000000-0000-4000-8000-00000000000c', 'no spaces!', 'Kano')$$),
+  '23514',
+  'usernames are 3-20 letters, numbers or underscores'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000c',
+    $$insert into public.profiles (id, username, state)
+      values ('00000000-0000-4000-8000-00000000000c', 'chi', 'Kano')$$),
+  'ok',
+  'a new player can still onboard'
+);
+select is(
+  (select count(*) from public.user_progress where user_id = '00000000-0000-4000-8000-00000000000c'),
+  1::bigint,
+  'onboarding still creates the new player''s progress row'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$update public.profiles set username = 'ada_o', state = 'Ogun'
+      where id = '00000000-0000-4000-8000-00000000000a'$$),
+  'ok',
+  'a player can still change their own username and state'
+);
+
 select * from finish();
 rollback;

@@ -73,3 +73,22 @@ $$;
 
 revoke execute on function public.is_username_available(text) from public, anon;
 grant execute on function public.is_username_available(text) to authenticated;
+
+-- 6. profiles: only the 36 states + FCT (matching src/constants/states.ts), so nobody can
+--    invent a state to top, and usernames follow the same rule as the onboarding form.
+--    Usernames are unique whatever the case, so "Ada" can't pose as "ada".
+alter table public.profiles drop constraint if exists profiles_state_valid;
+alter table public.profiles add constraint profiles_state_valid check (state in (
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
+  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe',
+  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto',
+  'Taraba', 'Yobe', 'Zamfara'
+));
+
+alter table public.profiles drop constraint if exists profiles_username_format;
+alter table public.profiles add constraint profiles_username_format
+  check (username ~ '^[A-Za-z0-9_]{3,20}$');
+
+create unique index if not exists profiles_username_lower_key
+  on public.profiles (lower(username));
