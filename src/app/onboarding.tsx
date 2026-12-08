@@ -115,9 +115,9 @@ export default function OnboardingScreen() {
           <ThemedText type="smallBold">State</ThemedText>
           <Pressable onPress={detectLocation} disabled={detecting} style={styles.detectRow}>
             {detecting ? (
-              <ActivityIndicator color={colors.tint} />
+              <ActivityIndicator color={colors.tintText} />
             ) : (
-              <ThemedText style={{ color: colors.tint }}>📍 Detect my location</ThemedText>
+              <ThemedText themeColor="tintText">📍 Detect my location</ThemedText>
             )}
           </Pressable>
           <StatePicker value={state} onChange={setState} />
@@ -129,7 +129,7 @@ export default function OnboardingScreen() {
         </View>
 
         {error && (
-          <ThemedText type="small" style={styles.error}>
+          <ThemedText type="small" themeColor="miss">
             {error}
           </ThemedText>
         )}
@@ -148,6 +148,5 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, padding: Spacing.four, gap: Spacing.three, justifyContent: 'center' },
   field: { gap: Spacing.two },
   detectRow: { paddingVertical: Spacing.one },
-  error: { color: '#DC2626' },
   actions: { gap: Spacing.two, marginTop: Spacing.two },
 });
