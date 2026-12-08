@@ -38,7 +38,13 @@ revoke execute on function public.handle_new_profile() from public, anon, authen
 -- Only get_daily() needs this one, and it runs as the table owner.
 revoke execute on function public.ensure_daily_challenge(date) from public, anon, authenticated;
 revoke execute on function public.get_daily() from public, anon;
-revoke execute on function public.submit_daily(boolean, numeric) from public, anon;
+-- submit_daily is removed in 0005; skip it if this file is re-run after that.
+do $$
+begin
+  if to_regprocedure('public.submit_daily(boolean, numeric)') is not null then
+    revoke execute on function public.submit_daily(boolean, numeric) from public, anon;
+  end if;
+end $$;
 revoke execute on function public.get_state_leaderboard(integer) from public, anon;
 grant execute on function public.get_daily() to authenticated;
 grant execute on function public.get_state_leaderboard(integer) to authenticated;
