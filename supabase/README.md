@@ -30,12 +30,17 @@ npx expo start -c
 ## 4. Create the database tables
 1. In Supabase: **SQL Editor → New query**.
 2. Run every file in `supabase/migrations/` **in number order** (`0001`, `0002`, …): open it,
-   copy the whole file, paste it in, and click **Run**. Each file is safe to re-run.
+   copy the whole file, paste it in, and click **Run**. Each file is safe to re-run, but
+   later files tighten what earlier ones set up, so if you re-run an earlier file, re-run
+   every file after it too.
 3. Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
-   `daily_challenges` and `daily_submissions` tables, all with Row Level Security enabled.
+   `daily_challenges`, `daily_submissions` and `ai_usage` tables, all with Row Level
+   Security enabled.
 
-> `0004_lock_down_access.sql` is the security pass: players can't write their own streaks
-> or attempts, and each function can only be called by the roles that need it. Don't skip it.
+> `0004_lock_down_access.sql` and `0005_server_side_daily.sql` are the security pass:
+> players can't write their own streaks or attempts, each function can only be called by the
+> roles that need it, and daily results are recorded only by the `verify-snap` Edge Function
+> (see `supabase/functions/README.md`). Don't skip them.
 
 ### Checking the security rules
 `supabase/tests/database/` holds pgTAP tests that try the known cheats (editing your own
