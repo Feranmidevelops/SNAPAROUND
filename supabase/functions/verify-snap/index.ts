@@ -1,7 +1,12 @@
-// SNAPAROUND — verify-snap Edge Function (Phase 2)
+// SNAPAROUND — verify-snap Edge Function
 //
-// Receives a captured photo + the challenge prompt + difficulty, asks a vision model
-// whether the photo matches, and applies the per-difficulty confidence gate in code.
+// Judges a player's photo with a vision model and applies the per-difficulty confidence
+// gate in code. Two modes:
+//   * daily    — the app sends only the photo. The server counts the try, looks up today's
+//                prompt, asks the model and records the verdict + streak itself, so the
+//                app can never report its own result.
+//   * practice — the app sends the photo and a short target; nothing is recorded.
+// Both need a signed-in player and count toward a per-player daily cap on AI calls.
 // The AI key lives ONLY here (Supabase secret), never in the app bundle.
 //
 // Deploy: see supabase/functions/README.md
@@ -174,6 +179,94 @@ async function judge(imageBase64: string, target: string, difficulty: Difficulty
   return { ok: true, match, confidence, reason };
 }
 
+type DailyStatus = {
+  completed: boolean;
+  attempts_used: number;
+  attempts_left: number;
+  current_streak: number;
+  longest_streak: number;
+};
+
+/**
+ * A daily snap, done entirely on the server:
+ *   1. count the try and get today's prompt (committed before the AI call, so firing
+ *      requests in parallel can't get round the 3-tries cap)
+ *   2. take one AI call from the player's daily allowance
+ *   3. judge the photo against the server's prompt (the daily is always Easy)
+ *   4. record the verdict and advance the streak
+ * If the AI call or the save fails, the try is handed back.
+ */
+async function dailySnap(userId: string, imageBase64: string): Promise<Response> {
+  const { data: begun, error: beginError } = await admin!.rpc("begin_daily_attempt", {
+    p_user: userId,
+  });
+  if (beginError || !begun) {
+    // Our own checks (e.g. "finish setting up your profile") raise P0001 with a message
+    // written for players; anything else is unexpected.
+    if (beginError?.code === "P0001") return json({ error: beginError.message }, 400);
+    console.error("begin_daily_attempt failed", beginError?.message);
+    return json({ error: "Couldn't start today's challenge. Please try again." }, 500);
+  }
+
+  const { ok, on_date: onDate, prompt, ...rest } = begun as DailyStatus & {
+    ok: boolean;
+    on_date: string;
+    prompt: string;
+  };
+  const status: DailyStatus = {
+    completed: rest.completed,
+    attempts_used: rest.attempts_used,
+    attempts_left: rest.attempts_left,
+    current_streak: rest.current_streak,
+    longest_streak: rest.longest_streak,
+  };
+  if (!ok) {
+    return json({
+      error: status.completed
+        ? "You've already completed today's challenge."
+        : "You're out of tries for today.",
+      daily: { ...status, matched: false, locked: true },
+    }, 409);
+  }
+
+  const refund = async () => {
+    const { error } = await admin!.rpc("refund_daily_attempt", { p_user: userId, p_on_date: onDate });
+    if (error) console.error("refund_daily_attempt failed", error.message);
+  };
+
+  if (!(await takeAiCall(userId))) {
+    await refund();
+    return json({ error: "You've reached today's limit for photo checks. Try again tomorrow." }, 429);
+  }
+
+  const result = await judge(imageBase64, prompt, "easy");
+  if (!result.ok) {
+    await refund();
+    return json({ error: result.error }, 502);
+  }
+
+  const { data: finished, error: finishError } = await admin!.rpc("finish_daily_attempt", {
+    p_user: userId,
+    p_on_date: onDate,
+    p_matched: result.match,
+    p_confidence: result.confidence,
+  });
+  if (finishError || !finished) {
+    console.error("finish_daily_attempt failed", finishError?.message);
+    await refund();
+    return json({ error: "Your snap was checked but couldn't be saved. Please try again." }, 500);
+  }
+
+  return json({
+    match: result.match,
+    confidence: result.confidence,
+    reason: result.reason,
+    prompt,
+    difficulty: "easy",
+    daily: finished,
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -205,6 +298,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Photos must be JPEG images." }, 400);
   }
 
+  if (body.mode === "daily") return await dailySnap(userId, imageBase64);
+  if (body.mode !== undefined && body.mode !== "practice") {
+    return json({ error: "Unknown mode." }, 400);
+  }
+
+  // Practice snap: the app picks the target, and nothing is recorded.
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt || prompt.length > MAX_TARGET_CHARS || !TARGET_PATTERN.test(prompt)) {
     return json({ error: "That challenge target isn't valid." }, 400);
@@ -217,5 +316,11 @@ Deno.serve(async (req: Request) => {
 
   const result = await judge(imageBase64, prompt, difficulty);
   if (!result.ok) return json({ error: result.error }, 502);
-  return json({ match: result.match, confidence: result.confidence, reason: result.reason });
+  return json({
+    match: result.match,
+    confidence: result.confidence,
+    reason: result.reason,
+    prompt,
+    difficulty,
+  });
 });
