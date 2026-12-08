@@ -37,10 +37,12 @@ npx expo start -c
    `daily_challenges`, `daily_submissions` and `ai_usage` tables, all with Row Level
    Security enabled.
 
-> `0004_lock_down_access.sql` and `0005_server_side_daily.sql` are the security pass:
-> players can't write their own streaks or attempts, each function can only be called by the
-> roles that need it, and daily results are recorded only by the `verify-snap` Edge Function
-> (see `supabase/functions/README.md`). Don't skip them.
+> `0004`–`0007` are the security pass:
+> - Players can't write their own streaks or attempts, or change their profile after onboarding.
+> - Each function can only be called by the roles that need it.
+> - Daily results are recorded only by the `verify-snap` Edge Function (see `supabase/functions/README.md`).
+>
+> Don't skip them.
 
 ### Checking the security rules
 `supabase/tests/database/` holds pgTAP tests that try the known cheats (editing your own
