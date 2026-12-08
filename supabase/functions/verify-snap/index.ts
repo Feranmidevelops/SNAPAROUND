@@ -1,13 +1,14 @@
 // SNAPAROUND — verify-snap Edge Function
 //
-// Judges a player's photo with a vision model and applies the per-difficulty confidence
-// gate in code. Two modes:
-//   * daily    — the app sends only the photo. The server counts the try, looks up today's
-//                prompt, asks the model and records the verdict + streak itself, so the
-//                app can never report its own result.
-//   * practice — the app sends the photo and a short target; nothing is recorded.
-// Both need a signed-in player and count toward a per-player daily cap on AI calls.
+// Judges a player's daily snap with a vision model. The app sends only the photo: the
+// server counts the try, looks up today's prompt, asks the model, applies the confidence
+// gate and records the verdict + streak itself, so the app can never report its own result.
+// Needs a signed-in player, and each check counts toward a per-player daily cap on AI calls.
 // The AI key lives ONLY here (Supabase secret), never in the app bundle.
+//
+// There is deliberately no practice mode: letting the app pick its own target would let a
+// player test photos against today's prompt without spending a daily try. The Arcade will
+// need server-picked targets for the same reason.
 //
 // Deploy: see supabase/functions/README.md
 //   supabase secrets set OPENAI_API_KEY=sk-...
@@ -42,8 +43,8 @@ async function callerId(req: Request): Promise<string | null> {
   return data.user.id;
 }
 
-// Paid vision calls allowed per player per day (Lagos time), across daily and practice
-// snaps. Generous for real play; stops one account from running up the AI bill.
+// Paid vision calls allowed per player per day (Lagos time). Generous for real play;
+// stops one account from running up the AI bill.
 const AI_CALLS_PER_DAY = Math.max(1, Number(Deno.env.get("AI_CALLS_PER_DAY") ?? "30") || 30);
 
 /** Takes one AI call from the player's daily allowance. False when it's used up. */
@@ -59,10 +60,8 @@ async function takeAiCall(userId: string): Promise<boolean> {
   return data === true;
 }
 
-type Difficulty = "easy" | "medium";
-
-// Difficulty confidence gates (Easy lenient, Medium strict).
-const THRESHOLDS: Record<Difficulty, number> = { easy: 0.6, medium: 0.8 };
+// The daily is played at Easy: the model must say it matches with at least 60% confidence.
+const MATCH_THRESHOLD = 0.6;
 
 // No CORS headers on purpose: the iOS/Android app doesn't need them, and leaving them off
 // means web pages can't call this function from a visitor's browser.
@@ -77,11 +76,6 @@ function json(body: unknown, status = 200): Response {
 // didn't come from the app and would only cost more to send to the model.
 const MAX_PHOTO_BASE64_CHARS = 2_000_000; // about 1.5 MB of JPEG
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
-
-// Targets are short descriptions like "something red" or "a pen or a pencil". Letters
-// include accents and tone marks (\p{M}) so Yoruba, Igbo and Hausa words work too.
-const MAX_TARGET_CHARS = 60;
-const TARGET_PATTERN = /^[\p{L}\p{M}\p{N} ,.'&()\/-]+$/u;
 
 const SYSTEM_PROMPT = [
   "You are a strict but fair visual verifier for a photo game.",
@@ -104,8 +98,8 @@ type Judgement =
   | { ok: true; match: boolean; confidence: number; reason: string }
   | { ok: false; error: string };
 
-/** Ask the vision model whether the photo shows the target, then apply the difficulty gate. */
-async function judge(imageBase64: string, target: string, difficulty: Difficulty): Promise<Judgement> {
+/** Ask the vision model whether the photo shows the target, then apply the confidence gate. */
+async function judge(imageBase64: string, target: string): Promise<Judgement> {
   const requestBody = {
     model: OPENAI_MODEL,
     temperature: 0,
@@ -174,8 +168,8 @@ async function judge(imageBase64: string, target: string, difficulty: Difficulty
   confidence = Math.max(0, Math.min(1, confidence));
   const reason = typeof parsed.reason === "string" ? parsed.reason : "";
 
-  // The difficulty gate is enforced here, not by the model.
-  const match = modelMatch && confidence >= THRESHOLDS[difficulty];
+  // The confidence gate is enforced here, not by the model.
+  const match = modelMatch && confidence >= MATCH_THRESHOLD;
   return { ok: true, match, confidence, reason };
 }
 
@@ -239,7 +233,7 @@ async function dailySnap(userId: string, imageBase64: string): Promise<Response>
     return json({ error: "You've reached today's limit for photo checks. Try again tomorrow." }, 429);
   }
 
-  const result = await judge(imageBase64, prompt, "easy");
+  const result = await judge(imageBase64, prompt);
   if (!result.ok) {
     await refund();
     return json({ error: result.error }, 502);
@@ -297,29 +291,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Photos must be JPEG images." }, 400);
   }
 
-  if (body.mode === "daily") return await dailySnap(userId, imageBase64);
-  if (body.mode !== undefined && body.mode !== "practice") {
-    return json({ error: "Unknown mode." }, 400);
-  }
-
-  // Practice snap: the app picks the target, and nothing is recorded.
-  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-  if (!prompt || prompt.length > MAX_TARGET_CHARS || !TARGET_PATTERN.test(prompt)) {
-    return json({ error: "That challenge target isn't valid." }, 400);
-  }
-  const difficulty: Difficulty = body.difficulty === "medium" ? "medium" : "easy";
-
-  if (!(await takeAiCall(userId))) {
-    return json({ error: "You've reached today's limit for photo checks. Try again tomorrow." }, 429);
-  }
-
-  const result = await judge(imageBase64, prompt, difficulty);
-  if (!result.ok) return json({ error: result.error }, 502);
-  return json({
-    match: result.match,
-    confidence: result.confidence,
-    reason: result.reason,
-    prompt,
-    difficulty,
-  });
+  // The daily is the only mode (see the note at the top).
+  if (body.mode !== "daily") return json({ error: "Unknown mode." }, 400);
+  return await dailySnap(userId, imageBase64);
 });
