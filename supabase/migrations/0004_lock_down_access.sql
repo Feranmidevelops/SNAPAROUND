@@ -101,6 +101,7 @@ create unique index if not exists profiles_username_lower_key
 
 -- 7. profiles: players may only set their username and state. The sign-up date breaks
 --    leaderboard ties, so created_at (and updated_at) can't be written from the app.
+--    0007 later removes the update grant too, so a profile is fixed after onboarding.
 revoke insert, update, delete, truncate on public.profiles from authenticated;
 grant insert (id, username, state) on public.profiles to authenticated;
 grant update (username, state) on public.profiles to authenticated;
