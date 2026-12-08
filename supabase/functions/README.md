@@ -17,14 +17,14 @@ project root:
 
 ```bash
 # 1. Log in (opens a browser) and link this repo to your project
-supabase login
-supabase link --project-ref YOUR-PROJECT-REF
+npx supabase login
+npx supabase link --project-ref YOUR-PROJECT-REF
 
-# 2. Add your OpenAI key as a secret (get one at platform.openai.com/api-keys).
-supabase secrets set OPENAI_API_KEY=sk-your-key-here
+# 2. Add your AI key as a secret (for OpenAI: platform.openai.com/api-keys).
+npx supabase secrets set OPENAI_API_KEY=sk-your-key-here
 
-# 3. Deploy the function
-supabase functions deploy verify-snap
+# 3. Deploy the function (--use-api bundles it on Supabase's side, so Docker isn't needed)
+npx supabase functions deploy verify-snap --use-api
 ```
 
 That's it — the app calls it with `supabase.functions.invoke('verify-snap', ...)` whenever
