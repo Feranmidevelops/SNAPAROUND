@@ -51,3 +51,118 @@ $$;
 
 revoke execute on function public.use_ai_call(uuid, integer) from public, anon, authenticated;
 grant execute on function public.use_ai_call(uuid, integer) to service_role;
+
+-- 2. daily_status_for: one player's standing on one day, shared by get_daily() and the
+--    functions below so they always report it the same way. Internal only.
+create or replace function public.daily_status_for(p_user uuid, p_date date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_sub  public.daily_submissions;
+  v_prog public.user_progress;
+begin
+  select * into v_sub  from public.daily_submissions where user_id = p_user and on_date = p_date;
+  select * into v_prog from public.user_progress    where user_id = p_user;
+  return jsonb_build_object(
+    'completed',      coalesce(v_sub.verdict, false),
+    'attempts_used',  coalesce(v_sub.attempts, 0),
+    'attempts_left',  greatest(0, 3 - coalesce(v_sub.attempts, 0)),
+    'current_streak', coalesce(v_prog.current_streak, 0),
+    'longest_streak', coalesce(v_prog.longest_streak, 0)
+  );
+end;
+$$;
+
+revoke execute on function public.daily_status_for(uuid, date) from public, anon, authenticated;
+
+-- get_daily: unchanged for the app, now built on daily_status_for().
+create or replace function public.get_daily()
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today date := (now() at time zone 'Africa/Lagos')::date;
+  v_uid   uuid := auth.uid();
+  v_ch    public.daily_challenges;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  perform public.ensure_daily_challenge(v_today);
+  select * into v_ch from public.daily_challenges where on_date = v_today;
+
+  return json_build_object(
+    'challenge', json_build_object(
+      'on_date',      v_ch.on_date,
+      'prompt',       v_ch.prompt,
+      'type',         v_ch.type,
+      'target_color', v_ch.target_color,
+      'difficulty',   'easy'
+    ),
+    'status', public.daily_status_for(v_uid, v_today)
+  );
+end;
+$$;
+
+revoke execute on function public.get_daily() from public, anon;
+grant execute on function public.get_daily() to authenticated;
+
+-- 3. begin_daily_attempt: counts one try for today and returns the prompt to judge it
+--    against, or ok=false when the day is already won or all 3 tries are used. The try
+--    is committed before the AI call, so firing several requests at once can't get round
+--    the cap.
+create or replace function public.begin_daily_attempt(p_user uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_today     date := (now() at time zone 'Africa/Lagos')::date;
+  v_ch        public.daily_challenges;
+  v_attempts  integer;
+  v_completed boolean;
+  v_ok        boolean := false;
+begin
+  if p_user is null or not exists (select 1 from public.profiles where id = p_user) then
+    raise exception 'Finish setting up your profile before playing the daily.';
+  end if;
+
+  perform public.ensure_daily_challenge(v_today);
+  select * into v_ch from public.daily_challenges where on_date = v_today;
+  if v_ch.on_date is null then
+    raise exception 'No daily challenge is available yet.';
+  end if;
+
+  insert into public.user_progress (user_id) values (p_user)
+  on conflict (user_id) do nothing;
+  insert into public.daily_submissions (user_id, on_date) values (p_user, v_today)
+  on conflict (user_id, on_date) do nothing;
+
+  select attempts, verdict into v_attempts, v_completed
+  from public.daily_submissions
+  where user_id = p_user and on_date = v_today
+  for update;
+
+  if not v_completed and v_attempts < 3 then
+    update public.daily_submissions
+    set attempts = attempts + 1, updated_at = now()
+    where user_id = p_user and on_date = v_today;
+    v_ok := true;
+  end if;
+
+  return jsonb_build_object(
+    'ok', v_ok, 'on_date', v_today, 'prompt', v_ch.prompt, 'type', v_ch.type
+  ) || public.daily_status_for(p_user, v_today);
+end;
+$$;
+
+revoke execute on function public.begin_daily_attempt(uuid) from public, anon, authenticated;
+grant execute on function public.begin_daily_attempt(uuid) to service_role;

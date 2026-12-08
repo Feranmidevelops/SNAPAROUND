@@ -82,5 +82,65 @@ select is(
   'players cannot read or reset the AI call counter'
 );
 
+-- Starting a daily try: counted on the server before the AI ever sees the photo -------
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$select public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$),
+  '42501',
+  'players cannot start a daily try themselves'
+);
+select is(
+  pg_temp.try_as(null, $$select public.begin_daily_attempt('00000000-0000-4000-8000-00000000000a')$$, 'anon'),
+  '42501',
+  'logged-out callers cannot start a daily try'
+);
+
+-- Make sure today's daily exists before comparing prompts against it.
+select public.ensure_daily_challenge((now() at time zone 'Africa/Lagos')::date);
+
+select is(
+  pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000b')$$)
+    - 'on_date' - 'type',
+  jsonb_build_object(
+    'ok', true,
+    'prompt', (select prompt from public.daily_challenges
+               where on_date = (now() at time zone 'Africa/Lagos')::date),
+    'completed', false, 'attempts_used', 1, 'attempts_left', 2,
+    'current_streak', 0, 'longest_streak', 0
+  ),
+  'starting a try counts it and hands back today''s prompt from the server'
+);
+select is(
+  pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000b')$$) ->> 'on_date',
+  ((now() at time zone 'Africa/Lagos')::date)::text,
+  'the try is for today, Lagos time'
+);
+select pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000b')$$);
+select is(
+  pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000b')$$)
+    - 'on_date' - 'prompt' - 'type',
+  '{"ok": false, "completed": false, "attempts_used": 3, "attempts_left": 0,
+    "current_streak": 0, "longest_streak": 0}'::jsonb,
+  'a fourth try is refused once the 3 tries are used'
+);
+select is(
+  pg_temp.server($$public.begin_daily_attempt('00000000-0000-4000-8000-00000000000e')$$),
+  '{"error": "P0001"}'::jsonb,
+  'a player who hasn''t finished onboarding can''t start a try'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_daily() as d')
+    -> 0 -> 'd' -> 'status',
+  '{"completed": false, "attempts_used": 3, "attempts_left": 0,
+    "current_streak": 0, "longest_streak": 0}'::jsonb,
+  'get_daily reports the tries counted by the server'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$select public.daily_status_for('00000000-0000-4000-8000-00000000000b', current_date)$$),
+  '42501',
+  'players cannot look up another player''s daily status'
+);
+
 select * from finish();
 rollback;
