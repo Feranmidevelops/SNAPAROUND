@@ -49,7 +49,15 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-type Payload = { image_base64?: string; prompt?: string; difficulty?: string };
+// The app sends a ~1024px JPEG at 60% quality, usually 100-300 KB. Anything far bigger
+// didn't come from the app and would only cost more to send to the model.
+const MAX_PHOTO_BASE64_CHARS = 2_000_000; // about 1.5 MB of JPEG
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+// Targets are short descriptions like "something red" or "a pen or a pencil". Letters
+// include accents and tone marks (\p{M}) so Yoruba, Igbo and Hausa words work too.
+const MAX_TARGET_CHARS = 60;
+const TARGET_PATTERN = /^[\p{L}\p{M}\p{N} ,.'&()\/-]+$/u;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -62,17 +70,31 @@ Deno.serve(async (req: Request) => {
   const userId = await callerId(req);
   if (!userId) return json({ error: "Please sign in again." }, 401);
 
-  let payload: Payload;
+  let payload: unknown;
   try {
     payload = await req.json();
   } catch {
     return json({ error: "Invalid JSON body." }, 400);
   }
+  if (!payload || typeof payload !== "object") return json({ error: "Invalid request." }, 400);
+  const body = payload as Record<string, unknown>;
 
-  const prompt = payload.prompt?.trim();
-  const imageBase64 = payload.image_base64;
-  const difficulty = payload.difficulty === "medium" ? "medium" : "easy";
-  if (!imageBase64 || !prompt) return json({ error: "Missing image or prompt." }, 400);
+  if (typeof body.image_base64 !== "string") return json({ error: "Missing photo." }, 400);
+  const imageBase64 = body.image_base64.replace(/\s+/g, "");
+  if (!imageBase64) return json({ error: "Missing photo." }, 400);
+  if (imageBase64.length > MAX_PHOTO_BASE64_CHARS) {
+    return json({ error: "That photo is too large." }, 413);
+  }
+  // Base64 JPEG data always starts with "/9j/" (the JPEG start-of-image marker).
+  if (!imageBase64.startsWith("/9j/") || !BASE64_PATTERN.test(imageBase64)) {
+    return json({ error: "Photos must be JPEG images." }, 400);
+  }
+
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > MAX_TARGET_CHARS || !TARGET_PATTERN.test(prompt)) {
+    return json({ error: "That challenge target isn't valid." }, 400);
+  }
+  const difficulty = body.difficulty === "medium" ? "medium" : "easy";
 
   const threshold = THRESHOLDS[difficulty] ?? 0.6;
 
