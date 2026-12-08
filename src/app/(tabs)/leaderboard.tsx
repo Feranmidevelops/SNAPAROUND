@@ -62,7 +62,7 @@ export default function LeaderboardScreen() {
   if (state.phase === 'loading') {
     return (
       <ThemedView style={styles.centerFill}>
-        <ActivityIndicator color={colors.tint} />
+        <ActivityIndicator color={colors.tintText} />
       </ThemedView>
     );
   }
@@ -142,7 +142,7 @@ function Header({ board, colors }: { board: StateLeaderboard; colors: Palette })
             <ThemedText type="small" themeColor="textSecondary">
               Your rank
             </ThemedText>
-            <ThemedText type="smallBold" style={{ color: colors.tint }}>
+            <ThemedText type="smallBold" themeColor="tintText">
               #{board.me.rank} of {board.totalPlayers}
             </ThemedText>
           </View>
@@ -179,7 +179,7 @@ function Row({ entry, colors }: { entry: LeaderboardEntry; colors: Palette }) {
       </View>
       <ThemedText
         type="smallBold"
-        style={{ color: entry.currentStreak > 0 ? colors.tint : colors.textSecondary }}>
+        style={{ color: entry.currentStreak > 0 ? colors.tintText : colors.textSecondary }}>
         {entry.currentStreak > 0 ? `🔥 ${entry.currentStreak}` : '0'}
       </ThemedText>
     </ThemedView>
