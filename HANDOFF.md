@@ -37,8 +37,9 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #5 | `fix/lock-down-database` | Security pass 1: table + function privileges (`0004`) |
 | #6 | `fix/server-side-daily-verdicts` | Security pass 2: `verify-snap` records the daily (`0005`) |
 | #7 | `fix/expire-missed-streaks` | Missed streaks show as 0 (`0006`) |
+| #8 | `fix/review-follow-ups` | Re-review fixes: profiles fixed after onboarding (`0007`), no practice mode, AI timeout |
 
-Nothing is deployed: the database needs migrations `0001`–`0006` and `verify-snap` needs
+Nothing is deployed: the database needs migrations `0001`–`0007` and `verify-snap` needs
 deploying on the new project.
 
 ## What works today
@@ -55,6 +56,7 @@ deploying on the new project.
   A daily snap sends only the photo; `verify-snap` counts the try, judges it against the
   server's prompt and records the result through server-only functions. AI checks are
   capped per player (`AI_CALLS_PER_DAY`), and a missed day ends a streak straight away.
+  Profiles can't be changed after onboarding, and there is no practice mode.
   Covered by pgTAP tests in `supabase/tests/database/` (`supabase test db`).
 
 ## 🚧 Blockers
@@ -74,12 +76,17 @@ deploying on the new project.
 
 **Other:**
 - **Phase 4 Arcade** — not started (tables, scoring, hearts, unlocks, weekly tier-lock).
+  Its targets must be picked on the server: an app-chosen target lets players test photos
+  against the daily for free (why the old practice mode was removed).
   `user_progress` already has the points/tier columns, but nothing writes them yet.
 - **Phase 5 announcements** — weekly/monthly `leaderboard_snapshots` + view: not built.
 - **Notifications** only run in a **dev build** (they crash Expo Go on Android — handled via
   a lazy-require guard in `src/lib/notifications.ts`).
-- **Phase 6** — RLS audit, input validation and rate limiting are done (security pass);
-  EAS builds, TestFlight + Play internal: not started.
+- **Phase 6** — RLS audit, input validation and rate limiting are done (security pass).
+  Before launch: turn email confirmation back on (sign-ups are free accounts with their own
+  AI allowance), decide on an overall daily AI cap, and add device attestation (Play
+  Integrity / App Attest), since the server can't tell a camera shot from any JPEG. EAS
+  builds, TestFlight + Play internal: not started.
 
 ## How to run (Windows)
 1. `npm install`.
@@ -102,6 +109,8 @@ and anything that changes game state belongs in a server-only function, not a ta
   phone** (Expo Go works for camera + verify; only notifications need a dev build).
 - **Re-running an old migration** undoes the later ones (e.g. `0002` brings back the old
   `submit_daily`), so re-run every file after it too.
+- **Midnight edge case:** if two tries straddle Lagos midnight and finish out of order (only
+  possible from two devices at once), the streak can drop to 1. It only hurts that player.
 - **Rotate any secrets** shared during setup (Supabase access token + OpenAI key) — treat
   anything pasted into chat/tickets as compromised. `OPENAI_API_KEY` is a Supabase Edge
   Function secret.
