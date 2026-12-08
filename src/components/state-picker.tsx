@@ -67,7 +67,7 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
                   }}
                   style={[styles.row, selected && { backgroundColor: colors.backgroundSelected }]}>
                   <ThemedText>{item}</ThemedText>
-                  {selected && <Ionicons name="checkmark" size={20} color={colors.tint} />}
+                  {selected && <Ionicons name="checkmark" size={20} color={colors.tintText} />}
                 </Pressable>
               );
             }}

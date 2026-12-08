@@ -20,7 +20,7 @@ type PlaceholderScreenProps = {
  */
 export function PlaceholderScreen({ icon, title, subtitle, phase }: PlaceholderScreenProps) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const tint = Colors[scheme].tint;
+  const tint = Colors[scheme].tintText;
 
   return (
     <ThemedView style={styles.container}>
