@@ -33,6 +33,23 @@ async function callerId(req: Request): Promise<string | null> {
   return data.user.id;
 }
 
+// Paid vision calls allowed per player per day (Lagos time), across daily and practice
+// snaps. Generous for real play; stops one account from running up the AI bill.
+const AI_CALLS_PER_DAY = Math.max(1, Number(Deno.env.get("AI_CALLS_PER_DAY") ?? "30") || 30);
+
+/** Takes one AI call from the player's daily allowance. False when it's used up. */
+async function takeAiCall(userId: string): Promise<boolean> {
+  const { data, error } = await admin!.rpc("use_ai_call", {
+    p_user: userId,
+    p_daily_limit: AI_CALLS_PER_DAY,
+  });
+  if (error) {
+    console.error("use_ai_call failed", error.message);
+    return false;
+  }
+  return data === true;
+}
+
 type Difficulty = "easy" | "medium";
 
 // Difficulty confidence gates (Easy lenient, Medium strict).
@@ -193,6 +210,10 @@ Deno.serve(async (req: Request) => {
     return json({ error: "That challenge target isn't valid." }, 400);
   }
   const difficulty: Difficulty = body.difficulty === "medium" ? "medium" : "easy";
+
+  if (!(await takeAiCall(userId))) {
+    return json({ error: "You've reached today's limit for photo checks. Try again tomorrow." }, 429);
+  }
 
   const result = await judge(imageBase64, prompt, difficulty);
   if (!result.ok) return json({ error: result.error }, 502);
