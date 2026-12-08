@@ -3,6 +3,11 @@
 --
 -- Run with the Supabase CLI against a local stack:  supabase test db
 -- or with psql against any database that has the migrations applied.
+--
+-- Heads-up: local Supabase Postgres images 17.6.1.104-17.6.1.106 crash when these
+-- tests call a function a role isn't allowed to execute (supabase/postgres#2377).
+-- Update the Supabase CLI, or clear supautils.hint_roles on the local database.
+-- Hosted projects and calls made through the API aren't affected.
 
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -151,6 +156,39 @@ select is(
     $$insert into public.daily_challenges (on_date, prompt, type) values ('2030-01-01', 'easy one', 'object')$$),
   '42501',
   'players cannot plant their own daily challenge'
+);
+
+-- Functions: only the roles that need them can call them -----------------------------
+select is(
+  pg_temp.try_as(null, 'select public.get_daily()', 'anon'),
+  '42501',
+  'logged-out callers cannot call get_daily'
+);
+select is(
+  pg_temp.try_as(null, 'select public.get_state_leaderboard(10)', 'anon'),
+  '42501',
+  'logged-out callers cannot call get_state_leaderboard'
+);
+select is(
+  pg_temp.try_as(null, $$select public.ensure_daily_challenge('2030-01-02')$$, 'anon'),
+  '42501',
+  'logged-out callers cannot create dailies'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a', $$select public.ensure_daily_challenge('2030-01-03')$$),
+  '42501',
+  'players cannot create dailies for other dates either'
+);
+select is(
+  (select count(*) from public.daily_challenges where on_date >= '2030-01-01'),
+  0::bigint,
+  'no dailies were created for 2030'
+);
+select is(
+  pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_daily() as d')
+    -> 0 -> 'd' -> 'challenge' ->> 'on_date',
+  ((now() at time zone 'Africa/Lagos')::date)::text,
+  'signed-in players still get today''s daily from get_daily'
 );
 
 select * from finish();

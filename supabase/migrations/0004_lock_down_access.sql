@@ -29,3 +29,16 @@ drop policy if exists "challenge_pool_select" on public.challenge_pool;
 drop policy if exists "daily_challenges_select" on public.daily_challenges;
 revoke all on public.challenge_pool from anon, authenticated;
 revoke all on public.daily_challenges from anon, authenticated;
+
+-- 4. Function access. Postgres lets everyone (PUBLIC) execute a new function, and
+--    Supabase also grants anon, so the earlier "grant ... to authenticated" lines didn't
+--    restrict anything. Every function a migration adds from now on needs the same
+--    "revoke ... from public, anon" before it is granted to the roles that should use it.
+revoke execute on function public.handle_new_profile() from public, anon, authenticated;
+-- Only get_daily() needs this one, and it runs as the table owner.
+revoke execute on function public.ensure_daily_challenge(date) from public, anon, authenticated;
+revoke execute on function public.get_daily() from public, anon;
+revoke execute on function public.submit_daily(boolean, numeric) from public, anon;
+revoke execute on function public.get_state_leaderboard(integer) from public, anon;
+grant execute on function public.get_daily() to authenticated;
+grant execute on function public.get_state_leaderboard(integer) to authenticated;
