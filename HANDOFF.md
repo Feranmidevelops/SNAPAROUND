@@ -43,6 +43,8 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #11 | `chore/expo-sdk-58` | Expo SDK 58 (React Native 0.88, React 19.3), so the store Expo Go runs it |
 | #12 | `fix/snap-hang-and-email-link` | Time limits on the snap check, confirmation link back into the app, no onboarding flash after sign-in |
 | #13 | `feat/bold-redesign` | Bolder look: Bricolage Grotesque headlines, full-bleed palette blocks, pill buttons, every screen rebuilt |
+| #14 | `fix/accessibility-majors` | Accessibility audit, major fixes: visible field outlines and labels, spoken errors and verdicts, two contrast failures |
+| #15 | `fix/accessibility-minors` | Accessibility audit, minor fixes: headings, hidden icons, scrolling at large text sizes, the app turns sideways |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
 `verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with
@@ -64,6 +66,10 @@ The new project already runs the top of this stack: migrations `0001`–`0009` a
   capped per player (`AI_CALLS_PER_DAY`), and a missed day ends a streak straight away.
   Profiles can't be changed after onboarding, and there is no practice mode.
   Covered by pgTAP tests in `supabase/tests/database/` (`supabase test db`).
+- **Accessibility (WCAG 2.1 AA):** the redesign was audited and all 15 findings fixed. Every
+  colour pair passes contrast, fields have visible labels, errors and the verdict are read
+  aloud, headings are marked, and screens scroll at 200% text and work sideways. Checked on the
+  Android emulator; not yet with VoiceOver or TalkBack.
 
 ## 🚧 Blockers
 1. **No AI provider yet.** Pick one and add billing; until then the AI never returns a real
@@ -113,6 +119,12 @@ and anything that changes game state belongs in a server-only function, not a ta
   `submit_daily`), so re-run every file after it too.
 - **Midnight edge case:** if two tries straddle Lagos midnight and finish out of order (only
   possible from two devices at once), the streak can drop to 1. It only hurts that player.
+- **Keeping it accessible:**
+  - Give text fields a `label` (and a `hint` for rules) rather than relying on placeholders.
+  - Set error state with `useAnnouncedError()` so it is read aloud.
+  - Put `aria-hidden` on decorative icons.
+  - Wrap new screens in a `ScrollView`, keep content within `MaxContentWidth`, and check the
+    screen sideways and at 200% text (`adb shell settings put system font_scale 2.0`).
 - **Rotate any secrets** shared during setup (Supabase access token + OpenAI key) — treat
   anything pasted into chat/tickets as compromised. `OPENAI_API_KEY` is a Supabase Edge
   Function secret.

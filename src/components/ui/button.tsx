@@ -36,6 +36,7 @@ export function Button({ label, onPress, loading, disabled, variant = 'primary',
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
@@ -53,7 +54,7 @@ export function Button({ label, onPress, loading, disabled, variant = 'primary',
         <ActivityIndicator color={look.text} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={20} color={look.text} /> : null}
+          {icon ? <Ionicons name={icon} size={20} color={look.text} aria-hidden /> : null}
           <Text style={[styles.label, { color: look.text }]}>{label}</Text>
         </>
       )}

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, MaxContentWidth, Palette, Spacing } from '@/constants/theme';
 import { getStateLeaderboard, type LeaderboardEntry, type StateLeaderboard } from '@/lib/leaderboard';
 
 /** Either theme's palette — accepts the light|dark union so it's assignable from Colors[scheme]. */
@@ -71,10 +71,12 @@ export default function LeaderboardScreen() {
       <ThemedView style={styles.fill}>
         <StatusBar style="light" />
         <View style={[styles.hero, { paddingTop: topPad }]} accessibilityLabel="Loading the leaderboard">
-          <View style={[styles.skeleton, styles.skeletonPill]} />
-          <View style={[styles.skeleton, styles.skeletonTitle]} />
+          <View style={[styles.column, styles.heroColumn]}>
+            <View style={[styles.skeleton, styles.skeletonPill]} />
+            <View style={[styles.skeleton, styles.skeletonTitle]} />
+          </View>
         </View>
-        <View style={styles.list}>
+        <View style={[styles.column, styles.list]}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={[styles.row, styles.skeletonRow, { backgroundColor: colors.backgroundElement }]} />
           ))}
@@ -85,14 +87,16 @@ export default function LeaderboardScreen() {
 
   if (state.phase === 'error') {
     return (
-      <ThemedView style={[styles.fill, styles.message, { paddingTop: topPad }]}>
+      <ThemedView style={styles.fill}>
         <StatusBar style="auto" />
-        <View style={styles.messageBody}>
-          <IconTile icon="cloud-offline" color={Palette.navy} />
-          <ThemedText type="subtitle">Couldn’t load the leaderboard</ThemedText>
-          <ThemedText themeColor="textSecondary">{state.message}</ThemedText>
-        </View>
-        <Button label="Try again" icon="refresh" onPress={() => load(true)} />
+        <ScrollView contentContainerStyle={[styles.message, { paddingTop: topPad }]}>
+          <View style={styles.messageBody}>
+            <IconTile icon="cloud-offline" color={Palette.navy} />
+            <ThemedText type="subtitle">Couldn’t load the leaderboard</ThemedText>
+            <ThemedText themeColor="textSecondary">{state.message}</ThemedText>
+          </View>
+          <Button label="Try again" icon="refresh" onPress={() => load(true)} />
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -101,15 +105,17 @@ export default function LeaderboardScreen() {
 
   if (!board.state) {
     return (
-      <ThemedView style={[styles.fill, styles.message, { paddingTop: topPad }]}>
+      <ThemedView style={styles.fill}>
         <StatusBar style="auto" />
-        <View style={styles.messageBody}>
-          <IconTile icon="trophy" color={Palette.navy} />
-          <ThemedText type="subtitle">No state yet</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Your state decides which leaderboard you’re on. Finish setting up your profile to join one.
-          </ThemedText>
-        </View>
+        <ScrollView contentContainerStyle={[styles.message, { paddingTop: topPad }]}>
+          <View style={styles.messageBody}>
+            <IconTile icon="trophy" color={Palette.navy} />
+            <ThemedText type="subtitle">No state yet</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Your state decides which leaderboard you’re on. Finish setting up your profile to join one.
+            </ThemedText>
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -124,12 +130,12 @@ export default function LeaderboardScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={<Header board={board} colors={colors} topPad={topPad} />}
         renderItem={({ item }) => (
-          <View style={styles.rowWrap}>
+          <View style={[styles.column, styles.rowWrap]}>
             <Row entry={item} colors={colors} />
           </View>
         )}
         ListEmptyComponent={
-          <ThemedText themeColor="textSecondary" style={styles.empty}>
+          <ThemedText themeColor="textSecondary" style={[styles.column, styles.empty]}>
             No one in {board.state} has a streak yet. Snap today’s prompt and you’re top of the board.
           </ThemedText>
         }
@@ -142,35 +148,39 @@ function Header({ board, colors, topPad }: { board: StateLeaderboard; colors: Th
   return (
     <View>
       <View style={[styles.hero, { paddingTop: topPad }]}>
-        <Pill label="State leaderboard" icon="trophy" color={Palette.cream} textColor={Palette.navy} />
-        <Text style={styles.stateName} numberOfLines={2} adjustsFontSizeToFit>
-          {board.state}
-        </Text>
-        <ThemedText type="small" style={styles.onNavy}>
-          {board.totalPlayers} {board.totalPlayers === 1 ? 'player' : 'players'}, ranked by current streak
-        </ThemedText>
+        <View style={[styles.column, styles.heroColumn]}>
+          <Pill label="State leaderboard" icon="trophy" color={Palette.cream} textColor={Palette.navy} />
+          <Text style={styles.stateName} numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
+            {board.state}
+          </Text>
+          <ThemedText type="small" style={styles.onNavy}>
+            {board.totalPlayers} {board.totalPlayers === 1 ? 'player' : 'players'}, ranked by current streak
+          </ThemedText>
+        </View>
       </View>
 
       {board.me ? (
-        <View
-          style={[styles.meCard, { backgroundColor: colors.backgroundElement, borderColor: colors.text }]}
-          accessible
-          accessibilityLabel={`You're number ${board.me.rank} of ${board.totalPlayers}, with a ${board.me.currentStreak}-day streak`}>
-          <View>
-            <ThemedText type="small" themeColor="textSecondary">
-              You’re
-            </ThemedText>
-            <Text style={[styles.meRank, { color: colors.text }]}>
-              #{board.me.rank}
-              <Text style={[styles.meOf, { color: colors.textSecondary }]}> of {board.totalPlayers}</Text>
-            </Text>
+        <View style={[styles.column, styles.meWrap]}>
+          <View
+            style={[styles.meCard, { backgroundColor: colors.backgroundElement, borderColor: colors.text }]}
+            accessible
+            accessibilityLabel={`You're number ${board.me.rank} of ${board.totalPlayers}, with a ${board.me.currentStreak}-day streak`}>
+            <View>
+              <ThemedText type="small" themeColor="textSecondary">
+                You’re
+              </ThemedText>
+              <Text style={[styles.meRank, { color: colors.text }]}>
+                #{board.me.rank}
+                <Text style={[styles.meOf, { color: colors.textSecondary }]}> of {board.totalPlayers}</Text>
+              </Text>
+            </View>
+            <Pill
+              label={board.me.currentStreak > 0 ? `${board.me.currentStreak}-day streak` : 'No streak yet'}
+              icon={board.me.currentStreak > 0 ? 'flame' : 'flame-outline'}
+              color={board.me.currentStreak > 0 ? colors.streak : colors.background}
+              textColor={board.me.currentStreak > 0 ? colors.onStreak : colors.textSecondary}
+            />
           </View>
-          <Pill
-            label={board.me.currentStreak > 0 ? `${board.me.currentStreak}-day streak` : 'No streak yet'}
-            icon={board.me.currentStreak > 0 ? 'flame' : 'flame-outline'}
-            color={board.me.currentStreak > 0 ? colors.streak : colors.background}
-            textColor={board.me.currentStreak > 0 ? colors.onStreak : colors.textSecondary}
-          />
         </View>
       ) : null}
     </View>
@@ -200,7 +210,8 @@ function Row({ entry, colors }: { entry: LeaderboardEntry; colors: ThemeColors }
         <Text style={[styles.rankText, { color: podium ? Palette.ink : colors.text }]}>{entry.rank}</Text>
       </View>
       <View style={styles.nameCol}>
-        <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+        {/* Long names wrap rather than lose their end (and the "(you)") at large text sizes. */}
+        <ThemedText type="smallBold" style={styles.name}>
           {entry.username}
           {entry.isYou ? ' (you)' : ''}
         </ThemedText>
@@ -226,12 +237,15 @@ function Row({ entry, colors }: { entry: LeaderboardEntry; colors: ThemeColors }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hero: {
-    backgroundColor: Palette.navy,
+  // The navy block runs edge to edge; everything else sits in a centred column.
+  hero: { backgroundColor: Palette.navy, paddingBottom: Spacing.six },
+  column: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.six,
-    gap: Spacing.two,
   },
+  heroColumn: { gap: Spacing.two },
   stateName: {
     fontFamily: DisplayFont.heavy,
     fontSize: 52,
@@ -242,23 +256,23 @@ const styles = StyleSheet.create({
   onNavy: { color: Palette.cream },
   meCard: {
     flexDirection: 'row',
+    // At large text sizes the streak pill drops below the rank instead of spilling out.
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
-    marginHorizontal: Spacing.four,
-    // Overlap the bottom of the navy block, like a card set on top of it.
-    marginTop: -Spacing.five,
-    marginBottom: Spacing.three,
     padding: Spacing.three,
     paddingHorizontal: Spacing.four,
     borderRadius: 24,
     borderWidth: 2,
   },
+  // Overlap the bottom of the navy block, like a card set on top of it.
+  meWrap: { marginTop: -Spacing.five, marginBottom: Spacing.three },
   meRank: { fontFamily: DisplayFont.heavy, fontSize: 30, lineHeight: 34 },
   meOf: { fontFamily: DisplayFont.bold, fontSize: 16 },
   listContent: { paddingBottom: Spacing.five },
-  list: { padding: Spacing.four, gap: Spacing.two },
-  rowWrap: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.two },
+  list: { paddingVertical: Spacing.four, gap: Spacing.two },
+  rowWrap: { paddingBottom: Spacing.two },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -281,8 +295,15 @@ const styles = StyleSheet.create({
   name: { fontSize: 16 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   streakText: { fontFamily: DisplayFont.heavy, fontSize: 20 },
-  empty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three },
-  message: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
+  empty: { paddingTop: Spacing.three },
+  message: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+  },
   messageBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   skeleton: { backgroundColor: 'rgba(239,226,218,0.18)', borderRadius: 999 },
   skeletonPill: { width: 150, height: 30 },

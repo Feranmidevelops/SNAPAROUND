@@ -12,10 +12,11 @@ type IconTileProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** A rounded square with one icon in it, like an app icon. */
+/** A rounded square with one icon in it, like an app icon. Decoration, so screen readers skip it. */
 export function IconTile({ icon, color = Palette.ink, size = 64, style }: IconTileProps) {
   return (
     <View
+      aria-hidden
       style={[
         styles.tile,
         { width: size, height: size, borderRadius: size * 0.3, backgroundColor: color },

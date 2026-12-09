@@ -7,7 +7,7 @@ import { ColorScreen } from '@/components/color-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, DisplayMaxScale, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { getStateLeaderboard } from '@/lib/leaderboard';
 import {
@@ -96,7 +96,7 @@ export default function ProfileScreen() {
       hero={
         <>
           <View style={styles.idRow}>
-            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
+            <View style={styles.avatar} aria-hidden>
               <Text style={styles.avatarLetter}>{initial}</Text>
             </View>
             <View style={styles.idText}>
@@ -115,7 +115,7 @@ export default function ProfileScreen() {
             accessibilityLabel={
               streak ? `${current}-day streak. Best ${streak.longest}.` : 'Streak not loaded yet'
             }>
-            <Text style={[styles.streakNumber, { color: ON_BLOCK }]}>{streak ? current : '–'}</Text>
+            <Text style={[styles.streakNumber, { color: ON_BLOCK }]} maxFontSizeMultiplier={DisplayMaxScale}>{streak ? current : '–'}</Text>
             <View>
               <ThemedText type="smallBold" style={{ color: ON_BLOCK }}>
                 day streak
@@ -147,8 +147,10 @@ export default function ProfileScreen() {
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Ionicons name="notifications" size={20} color={colors.text} />
-          <ThemedText type="smallBold">Daily reminder</ThemedText>
+          <Ionicons name="notifications" size={20} color={colors.text} aria-hidden />
+          <ThemedText type="smallBold" accessibilityRole="header">
+            Daily reminder
+          </ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary">
           {reminder
@@ -205,7 +207,7 @@ function Chip({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityState={{ selected: active, disabled }}
+      accessibilityState={{ checked: active, disabled }}
       style={({ pressed }) => [
         styles.chip,
         {

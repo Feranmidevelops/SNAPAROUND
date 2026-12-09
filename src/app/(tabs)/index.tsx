@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dots } from '@/components/ui/dots';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, DisplayMaxScale, MaxContentWidth, onBlock, Palette, Spacing } from '@/constants/theme';
 import { getDaily, MAX_DAILY_ATTEMPTS, type Daily } from '@/lib/daily';
 
 type State =
@@ -135,7 +135,7 @@ export default function DailyScreen() {
               <>
                 <Pill label="Done for today" icon="checkmark-circle" color={Palette.cream} textColor={Palette.teal} />
                 <Viewfinder color={ink}>
-                  <Text style={[styles.prompt, { color: ink }]}>Nailed it.</Text>
+                  <Text style={[styles.prompt, { color: ink }]} maxFontSizeMultiplier={DisplayMaxScale}>Nailed it.</Text>
                   <ThemedText style={{ color: ink }}>
                     You found {challenge.prompt}. A new prompt lands tomorrow, so keep the streak going.
                   </ThemedText>
@@ -145,7 +145,7 @@ export default function DailyScreen() {
               <>
                 <Pill label="Out of tries" icon="time" color={Palette.cream} textColor={Palette.navy} />
                 <Viewfinder color={ink}>
-                  <Text style={[styles.prompt, { color: ink }]}>So close.</Text>
+                  <Text style={[styles.prompt, { color: ink }]} maxFontSizeMultiplier={DisplayMaxScale}>So close.</Text>
                   <ThemedText style={{ color: ink }}>
                     That was all {MAX_DAILY_ATTEMPTS} tries at {challenge.prompt}. A new prompt lands tomorrow.
                   </ThemedText>
@@ -155,10 +155,12 @@ export default function DailyScreen() {
               <>
                 <Pill label="Find and snap" icon="search" color={Palette.ink} textColor={Palette.cream} />
                 <Viewfinder color={ink}>
-                  <Text style={[styles.prompt, { color: ink }]}>{challenge.prompt}</Text>
+                  <Text style={[styles.prompt, { color: ink }]} maxFontSizeMultiplier={DisplayMaxScale}>{challenge.prompt}</Text>
                   {isColor ? (
                     <View
                       style={[styles.swatch, { backgroundColor: challenge.target_color as string }]}
+                      accessible
+                      accessibilityRole="image"
                       accessibilityLabel={`Colour to find: ${challenge.prompt.replace('something ', '')}`}
                     />
                   ) : null}
@@ -170,7 +172,8 @@ export default function DailyScreen() {
                     color={ink}
                     label={`${status.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left`}
                   />
-                  <ThemedText type="smallBold" style={{ color: ink }} importantForAccessibility="no">
+                  {/* The dots beside it already say this to screen readers. */}
+                  <ThemedText type="smallBold" style={{ color: ink }} aria-hidden>
                     {status.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left
                   </ThemedText>
                 </View>
@@ -208,13 +211,18 @@ function Viewfinder({ color, children }: { color: string; children: ReactNode })
   );
 }
 
-/** The page behind every state: page colour, top safe area, side margins. */
+/**
+ * The page behind every state: page colour, top safe area, side margins. It scrolls when
+ * large text needs more room than the screen has; otherwise the card fills the space.
+ */
 function Screen({ children }: { children: ReactNode }) {
   return (
     <ThemedView style={styles.fill}>
       <StatusBar style="auto" />
-      <SafeAreaView edges={['top']} style={styles.safeArea}>
-        {children}
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -222,7 +230,13 @@ function Screen({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  safeArea: { flex: 1, paddingHorizontal: Spacing.four },
+  scrollContent: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',

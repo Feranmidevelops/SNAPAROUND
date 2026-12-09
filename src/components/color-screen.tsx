@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, onBlock, Palette, Spacing } from '@/constants/theme';
 
 type ColorScreenProps = {
   /** The full-bleed colour at the top; one of the Palette colours. */
@@ -29,11 +29,11 @@ export function ColorScreen({ block, hero, children, scroll = true }: ColorScree
 
   const body = (
     <>
-      <SafeAreaView edges={['top']} style={styles.hero}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.hero}>
         {hero}
       </SafeAreaView>
       <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-        <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.sheetInner}>
           {children}
         </SafeAreaView>
       </View>
@@ -69,6 +69,9 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
   hero: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
     paddingBottom: Spacing.five,
@@ -84,6 +87,9 @@ const styles = StyleSheet.create({
   },
   sheetInner: {
     flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
     paddingBottom: Spacing.three,
