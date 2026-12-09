@@ -233,7 +233,12 @@ export default function CameraScreen() {
 
           <View style={styles.buttons}>
             {showRetake ? <Button label="Snap again" icon="camera" variant="cream" onPress={retake} /> : null}
-            <Button label="Done" variant={showRetake ? 'creamOutline' : 'cream'} onPress={close} />
+            {/* Cream text on red is too faint (3.6:1), so after a miss "Done" is a solid ink pill. */}
+            <Button
+              label="Done"
+              variant={!showRetake ? 'cream' : matched ? 'creamOutline' : 'ink'}
+              onPress={close}
+            />
           </View>
         </SafeAreaView>
       </View>
@@ -360,13 +365,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239,226,218,0.25)',
   },
   shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: Palette.orange },
-  // Over the camera feed, errors sit on a dark pill in the dark theme's miss colour.
+  // Over the camera feed, errors sit on a solid ink pill in the dark theme's miss colour, so
+  // they stay readable (6.6:1) however bright the scene behind them is.
   errorText: {
     color: Colors.dark.miss,
     textAlign: 'center',
     fontSize: 15,
     fontWeight: '600',
-    backgroundColor: 'rgba(0,28,62,0.75)',
+    backgroundColor: Palette.ink,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: 14,
