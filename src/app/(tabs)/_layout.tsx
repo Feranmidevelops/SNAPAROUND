@@ -8,6 +8,9 @@ export default function TabsLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
 
+  // Each tab icon gets back one of the two tint colours set below, which are hex strings.
+  // React Native 0.88 types a colour as possibly a number too, which Ionicons won't take,
+  // hence `color as string` on the icons.
   return (
     <Tabs
       screenOptions={{
@@ -24,7 +27,7 @@ export default function TabsLayout() {
         options={{
           title: 'Daily',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="today-outline" size={size} color={color} />
+            <Ionicons name="today-outline" size={size} color={color as string} />
           ),
         }}
       />
@@ -33,7 +36,7 @@ export default function TabsLayout() {
         options={{
           title: 'Arcade',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="game-controller-outline" size={size} color={color} />
+            <Ionicons name="game-controller-outline" size={size} color={color as string} />
           ),
         }}
       />
@@ -42,7 +45,7 @@ export default function TabsLayout() {
         options={{
           title: 'Leaderboard',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trophy-outline" size={size} color={color} />
+            <Ionicons name="trophy-outline" size={size} color={color as string} />
           ),
         }}
       />
@@ -51,7 +54,7 @@ export default function TabsLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={color as string} />
           ),
         }}
       />
