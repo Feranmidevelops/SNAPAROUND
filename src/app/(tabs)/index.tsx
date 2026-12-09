@@ -132,7 +132,7 @@ export default function DailyScreen() {
               onPress={() =>
                 router.push({
                   pathname: '/camera',
-                  params: { prompt: challenge.prompt, difficulty: challenge.difficulty, mode: 'daily' },
+                  params: { prompt: challenge.prompt },
                 })
               }
             />

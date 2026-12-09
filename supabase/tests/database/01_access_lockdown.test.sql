@@ -222,8 +222,9 @@ select is(
 
 -- profiles: only real states and sensible usernames ------------------------------------
 select is(
-  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
-    $$update public.profiles set state = 'Atlantis' where id = '00000000-0000-4000-8000-00000000000a'$$),
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000c',
+    $$insert into public.profiles (id, username, state)
+      values ('00000000-0000-4000-8000-00000000000c', 'chi', 'Atlantis')$$),
   '23514',
   'a profile''s state must be one of the 36 states or the FCT'
 );
@@ -253,12 +254,23 @@ select is(
   1::bigint,
   'onboarding still creates the new player''s progress row'
 );
+-- profiles: fixed after onboarding (0007), so nobody can hop to a weaker state's board ----
 select is(
   pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
-    $$update public.profiles set username = 'ada_o', state = 'Ogun'
-      where id = '00000000-0000-4000-8000-00000000000a'$$),
-  'ok',
-  'a player can still change their own username and state'
+    $$update public.profiles set state = 'Kebbi' where id = '00000000-0000-4000-8000-00000000000a'$$),
+  '42501',
+  'a player cannot move to another state'
+);
+select is(
+  pg_temp.try_as('00000000-0000-4000-8000-00000000000a',
+    $$update public.profiles set username = 'kebbi_t0p' where id = '00000000-0000-4000-8000-00000000000a'$$),
+  '42501',
+  'a player cannot rename themselves'
+);
+select is(
+  (select state || '/' || username from public.profiles where id = '00000000-0000-4000-8000-00000000000a'),
+  'Lagos/ada',
+  'the profile is unchanged'
 );
 
 -- profiles: the sign-up date breaks leaderboard ties, so it can't be backdated ---------
@@ -314,7 +326,7 @@ select is(
 select is(
   (pg_temp.query_as('00000000-0000-4000-8000-00000000000b', 'select public.get_state_leaderboard(5) as r')
      -> 0 -> 'r' ->> 'total_players')::int,
-  152,
+  153,
   'the player count still covers everyone in the state'
 );
 select is(

@@ -5,17 +5,19 @@ _Last updated: 2026-12-08_
 A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Current status
-**Security pass done — waiting on a new backend.** A review found ways to cheat: a signed-in player could write their own streak, reset their daily tries, read upcoming dailies, list every profile, and claim a daily win without a photo. Migrations `0004`–`0006` and a reworked `verify-snap` close all of these:
+**Security pass done — waiting on a new backend.** A review found ways to cheat: a signed-in player could write their own streak, reset their daily tries, read upcoming dailies, list every profile, hop to a weaker state's leaderboard, and claim a daily win without a photo. Migrations `0004`–`0007` and a reworked `verify-snap` close all of these:
 - Game state is now written only on the server.
 - The daily is judged against the server's own prompt.
 - AI checks are capped per player.
 - Missed streaks expire.
+- Profiles are fixed after onboarding.
+- Practice mode is gone, because it let players test photos against the daily first.
 
-84 pgTAP checks cover it (`supabase/tests/database/`). The original Supabase project no longer exists.
+86 pgTAP checks cover it (`supabase/tests/database/`). The original Supabase project no longer exists.
 
 ▶ **Next (needs you):**
 1. Create a new Supabase project.
-2. Run migrations `0001`–`0006`.
+2. Run migrations `0001`–`0007`.
 3. Deploy `verify-snap` with an AI key.
 4. Upgrade to Expo SDK 58 (store Expo Go only runs the latest SDK).
 
@@ -24,14 +26,14 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 - [x] **Phase 1 — Backend & Accounts**: Supabase client + auth context · sign-in / sign-up / onboarding · username + GPS-detected state picker · DB schema (profiles + user_progress + RLS) · auth-gated routing (`Stack.Protected`). **Verified end-to-end on the Android emulator** against live Supabase: new account → onboarding → app, with `profiles` + trigger-created `user_progress` rows confirmed. ▶ **Next (needs you):** repeat the run on your Android + iPhone via Expo Go to close out the plan's "on both phones" check.
 - [x] **Phase 2 — Camera + AI verification core**: expo-camera capture (camera-only) → resize/compress (expo-image-manipulator) → `verify-snap` Edge Function (OpenAI vision) → verdict UI. Client verified on the emulator; **function deployed + `OPENAI_API_KEY` secret wired**, and the app → function → OpenAI pipeline confirmed. ▶ **Next (needs you):** once the new backend is up, pick the AI provider, add billing and check a live verdict on a real phone.
 - [x] **Phase 3 — Daily challenge + streaks**: global daily item (same for everyone, rolls over at Africa/Lagos midnight) · 3-attempt/day cap + streak logic, all server-side (since the security pass, recorded only by `verify-snap` through server-only functions, and a missed day ends the streak straight away) · optional local daily reminder (expo-notifications; degrades gracefully in Expo Go). Migration `0002` applied to Supabase; `get_daily` verified live on the emulator.
-- [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock.
+- [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock. Targets must be picked on the server (see `supabase/functions/README.md`).
 - [~] **Phase 5 — Leaderboard + Profile**: **per-state streak ranking live** — `get_state_leaderboard` RPC (SECURITY DEFINER, exposes only username + streaks) + Leaderboard screen (your-rank card, medals, "you" highlight) + **rank surfaced on the Profile tab** (`#N of M in <state>`), all **verified on the emulator** (migration `0003` applied). ▶ Still to do: weekly/monthly winner announcements.
-- [~] **Phase 6 — Polish & store beta**: **security pass done** — table and function privileges locked down, input validation, a per-player AI cap, database tests. ▶ Still to do: EAS builds · TestFlight + Play internal.
+- [~] **Phase 6 — Polish & store beta**: **security pass done** — table and function privileges locked down, input validation, a per-player AI cap, database tests. ▶ Still to do: turn email confirmation back on · decide on an overall daily AI cap · device attestation (Play Integrity / App Attest) so only real camera shots count · EAS builds · TestFlight + Play internal.
 
 ## Tech stack
 - **App:** Expo (managed) SDK 57 · React Native 0.86 · React 19 · Expo Router · TypeScript — **SDK 58 upgrade pending** _(store Expo Go only ever runs the **latest** SDK, so we track 57 — keep both the project and the phone's Expo Go on the newest SDK; the earlier 56 pin was the cause of the "incompatible" error, not the fix)_
-- **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions). The original project was deleted; a new one needs creating and migrations `0001`–`0006` running (see [supabase/README.md](supabase/README.md)).
-- **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Provider still to decide: `OPENAI_BASE_URL` + `OPENAI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 30).
+- **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions). The original project was deleted; a new one needs creating and migrations `0001`–`0007` running (see [supabase/README.md](supabase/README.md)).
+- **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Provider still to decide: `OPENAI_BASE_URL` + `OPENAI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 10).
 
 ## Devlog (build-in-public)
 LinkedIn drafts live in [docs/devlog/](docs/devlog/). One per feature/milestone.

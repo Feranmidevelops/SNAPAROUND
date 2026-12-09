@@ -12,41 +12,25 @@ export type Verdict = {
   reason: string;
 };
 
-/**
- * What to verify. A daily snap sends only the photo: the server looks up today's
- * challenge, judges it, and records the try and streak itself. A practice snap sends its
- * own target and nothing is recorded.
- */
-export type VerifyRequest =
-  | { mode: 'daily'; base64: string }
-  | { mode: 'practice'; base64: string; prompt: string; difficulty: Difficulty };
-
 export type VerifyResult =
   | {
       ok: true;
       verdict: Verdict;
-      /** The target the photo was judged against (for the daily, the server's own). */
+      /** The target the photo was judged against: today's prompt, from the server. */
       prompt: string;
-      /** Daily snaps only: the server's record of today's tries and streak. */
+      /** The server's record of today's tries and streak. */
       daily: DailyResult | null;
     }
   | { ok: false; error: string; daily: DailyResult | null };
 
 /**
- * Send a captured photo to the `verify-snap` Edge Function, which runs the vision
- * model server-side (the AI key never touches the app) and applies the per-difficulty
- * confidence threshold. Returns a normalized verdict or a friendly error.
+ * Send a daily snap to the `verify-snap` Edge Function. Only the photo goes up: the
+ * server looks up today's challenge, runs the vision model (the AI key never touches the
+ * app), and records the try and streak itself. Returns a normalized verdict or a friendly
+ * error.
  */
-export async function verifySnap(request: VerifyRequest): Promise<VerifyResult> {
-  const body =
-    request.mode === 'daily'
-      ? { mode: 'daily', image_base64: request.base64 }
-      : {
-          mode: 'practice',
-          image_base64: request.base64,
-          prompt: request.prompt,
-          difficulty: request.difficulty,
-        };
+export async function verifySnap(base64: string): Promise<VerifyResult> {
+  const body = { mode: 'daily', image_base64: base64 };
 
   try {
     const { data, error } = await supabase.functions.invoke('verify-snap', { body });
@@ -79,7 +63,7 @@ export async function verifySnap(request: VerifyRequest): Promise<VerifyResult> 
         confidence: Number(raw.confidence) || 0,
         reason: typeof raw.reason === 'string' ? raw.reason : '',
       },
-      prompt: typeof raw.prompt === 'string' ? raw.prompt : request.mode === 'practice' ? request.prompt : '',
+      prompt: typeof raw.prompt === 'string' ? raw.prompt : '',
       daily: toDailyResult(raw.daily),
     };
   } catch (e) {
