@@ -5,7 +5,7 @@ _Last updated: 2026-12-08_
 A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Current status
-**Security pass done — waiting on a new backend.** A review found ways to cheat: a signed-in player could write their own streak, reset their daily tries, read upcoming dailies, list every profile, hop to a weaker state's leaderboard, and claim a daily win without a photo. Migrations `0004`–`0007` and a reworked `verify-snap` close all of these:
+**Security pass done, and the backend is rebuilt.** A review found ways to cheat: a signed-in player could write their own streak, reset their daily tries, read upcoming dailies, list every profile, hop to a weaker state's leaderboard, and claim a daily win without a photo. Migrations `0004`–`0009` and a reworked `verify-snap` close all of these:
 - Game state is now written only on the server.
 - The daily is judged against the server's own prompt.
 - AI checks are capped per player.
@@ -13,13 +13,14 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 - Profiles are fixed after onboarding.
 - Practice mode is gone, because it let players test photos against the daily first.
 
-86 pgTAP checks cover it (`supabase/tests/database/`). The original Supabase project no longer exists.
+86 pgTAP checks cover it (`supabase/tests/database/`).
+
+The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org, Central EU) has migrations `0001`–`0009` and `verify-snap` deployed. Supabase's security advisor shows only the three intended API functions.
 
 ▶ **Next (needs you):**
-1. Create a new Supabase project.
-2. Run migrations `0001`–`0007`.
-3. Deploy `verify-snap` with an AI key.
-4. Upgrade to Expo SDK 58 (store Expo Go only runs the latest SDK).
+1. Paste the publishable key into `.env`.
+2. Pick the AI provider and set its key as a secret.
+3. Upgrade to Expo SDK 58 (store Expo Go only runs the latest SDK).
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
@@ -32,7 +33,7 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 
 ## Tech stack
 - **App:** Expo (managed) SDK 57 · React Native 0.86 · React 19 · Expo Router · TypeScript — **SDK 58 upgrade pending** _(store Expo Go only ever runs the **latest** SDK, so we track 57 — keep both the project and the phone's Expo Go on the newest SDK; the earlier 56 pin was the cause of the "incompatible" error, not the fix)_
-- **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions). The original project was deleted; a new one needs creating and migrations `0001`–`0007` running (see [supabase/README.md](supabase/README.md)).
+- **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions) — project `snaparound` (`mzfixpxayonyobewowmy`), rebuilt 2026-12-08 with migrations `0001`–`0009` and `verify-snap` deployed (see [supabase/README.md](supabase/README.md)).
 - **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Provider still to decide: `OPENAI_BASE_URL` + `OPENAI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 10).
 
 ## Devlog (build-in-public)

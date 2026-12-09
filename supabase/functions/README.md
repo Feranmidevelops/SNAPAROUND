@@ -17,14 +17,14 @@ project root:
 
 ```bash
 # 1. Log in (opens a browser) and link this repo to your project
-supabase login
-supabase link --project-ref YOUR-PROJECT-REF
+npx supabase login
+npx supabase link --project-ref YOUR-PROJECT-REF
 
-# 2. Add your OpenAI key as a secret (get one at platform.openai.com/api-keys).
-supabase secrets set OPENAI_API_KEY=sk-your-key-here
+# 2. Add your AI key as a secret (for OpenAI: platform.openai.com/api-keys).
+npx supabase secrets set OPENAI_API_KEY=sk-your-key-here
 
-# 3. Deploy the function
-supabase functions deploy verify-snap
+# 3. Deploy the function (--use-api bundles it on Supabase's side, so Docker isn't needed)
+npx supabase functions deploy verify-snap --use-api
 ```
 
 That's it — the app calls it with `supabase.functions.invoke('verify-snap', ...)` whenever
@@ -42,9 +42,11 @@ you tap **Use this photo** on the camera screen.
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible Chat Completions endpoint, so another provider can be tried with secrets alone. |
 | `AI_CALLS_PER_DAY` | `10` | Photo checks each player gets per day (Lagos time). A try handed back after a model failure still uses one. |
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to every Edge Function
-automatically — don't set them yourself. The service role key never leaves the server; the
-function uses it to check the player's login and to call the server-only database functions.
+Supabase provides `SUPABASE_URL` and the project's secret key to every Edge Function
+automatically — don't set them yourself. The function reads the key from
+`SUPABASE_SECRET_KEYS` (new projects) or the legacy `SUPABASE_SERVICE_ROLE_KEY` (older ones).
+The key never leaves the server; the function uses it to check the player's login and to
+call the server-only database functions.
 
 ### What it does
 

@@ -17,7 +17,7 @@ model** judges whether it matches, you build a **daily streak**, and you compete
 - **App:** Expo **SDK 57** (managed), React Native 0.86, React 19, Expo Router
   (file-based), TypeScript. Source under `src/` (routes in `src/app/`).
 - **Backend:** Supabase — Auth + Postgres (RLS on every table) + Edge Functions.
-  The original project no longer exists; create a new one by following `supabase/README.md`.
+  Project `snaparound` (ref `mzfixpxayonyobewowmy`) in the owner's personal org, Central EU.
 - **AI:** a vision model (`gpt-4o-mini` by default; any OpenAI-compatible provider works via
   `OPENAI_BASE_URL`) through the `verify-snap` Edge Function.
   **The AI key lives only as a Supabase secret — never in the app bundle.**
@@ -38,9 +38,11 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #6 | `fix/server-side-daily-verdicts` | Security pass 2: `verify-snap` records the daily (`0005`) |
 | #7 | `fix/expire-missed-streaks` | Missed streaks show as 0 (`0006`) |
 | #8 | `fix/review-follow-ups` | Re-review fixes: profiles fixed after onboarding (`0007`), no practice mode, AI timeout |
+| #9 | `chore/new-supabase-project` | New backend: CLI config, new key variable, explicit table grants (`0008`), advisor fixes (`0009`) |
 
-Nothing is deployed: the database needs migrations `0001`–`0007` and `verify-snap` needs
-deploying on the new project.
+The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
+`verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with
+`npx supabase db push --remote` (see `supabase/README.md`).
 
 ## What works today
 - **Phase 0–1:** app shell, Supabase auth, sign-up/login, username + GPS→state onboarding,
@@ -60,11 +62,9 @@ deploying on the new project.
   Covered by pgTAP tests in `supabase/tests/database/` (`supabase test db`).
 
 ## 🚧 Blockers
-1. **No backend.** The Supabase project was deleted. Create a new one, run every migration
-   in order and deploy `verify-snap` (`supabase/README.md`, `supabase/functions/README.md`).
-2. **No AI provider yet.** Pick one and add billing; until then the AI never returns a real
+1. **No AI provider yet.** Pick one and add billing; until then the AI never returns a real
    verdict, so the daily verdict→streak path stays unverified on a phone.
-3. **Expo SDK 58.** Store Expo Go only runs the latest SDK, so the app needs upgrading from
+2. **Expo SDK 58.** Store Expo Go only runs the latest SDK, so the app needs upgrading from
    57 before it runs on a phone again.
 
 ## What's left
