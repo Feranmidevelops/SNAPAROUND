@@ -18,8 +18,9 @@ model** judges whether it matches, you build a **daily streak**, and you compete
   (file-based), TypeScript. Source under `src/` (routes in `src/app/`).
 - **Backend:** Supabase — Auth + Postgres (RLS on every table) + Edge Functions.
   Project `snaparound` (ref `mzfixpxayonyobewowmy`) in the owner's personal org, Central EU.
-- **AI:** a vision model (`gpt-4o-mini` by default; any OpenAI-compatible provider works via
-  `OPENAI_BASE_URL`) through the `verify-snap` Edge Function.
+- **AI:** a vision model (Google's `gemini-3.5-flash-lite` by default, free tier available;
+  any OpenAI-compatible provider works via `AI_BASE_URL`) through the `verify-snap` Edge
+  Function. `npm run try-model` tries it on a photo locally.
   **The AI key lives only as a Supabase secret — never in the app bundle.**
 - ⚠️ Expo changes a lot between SDKs — check the versioned docs
   (`https://docs.expo.dev/versions/v58.0.0/`) before writing code.
@@ -46,9 +47,11 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #14 | `fix/accessibility-majors` | Accessibility audit, major fixes: visible field outlines and labels, spoken errors and verdicts, two contrast failures |
 | #15 | `fix/accessibility-minors` | Accessibility audit, minor fixes: headings, hidden icons, scrolling at large text sizes, the app turns sideways |
 | #16 | `fix/security-hardening` | Security review follow-ups: old migrations refuse to re-run, keys kept out of `verify-snap`'s log, 8-character passwords and confirmed emails |
+| #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
-`verify-snap` is deployed from `fix/security-hardening` (#16). Apply new migrations with
+`verify-snap` is deployed from `feat/gemini-free-tier` (#17); it answers
+"The photo checker isn't set up yet." until `AI_API_KEY` is set. Apply new migrations with
 `npx supabase db push --remote` (see `supabase/README.md`).
 
 ## What works today
@@ -128,8 +131,8 @@ and anything that changes game state belongs in a server-only function, not a ta
   - Put `aria-hidden` on decorative icons.
   - Wrap new screens in a `ScrollView`, keep content within `MaxContentWidth`, and check the
     screen sideways and at 200% text (`adb shell settings put system font_scale 2.0`).
-- **Rotate any secrets** shared during setup (Supabase access token + OpenAI key) — treat
-  anything pasted into chat/tickets as compromised. `OPENAI_API_KEY` is a Supabase Edge
+- **Rotate any secrets** shared during setup (Supabase access token + AI key) — treat
+  anything pasted into chat/tickets as compromised. `AI_API_KEY` is a Supabase Edge
   Function secret.
 
 ## First things to test once billing is on (real phone)

@@ -20,8 +20,9 @@ project root:
 npx supabase login
 npx supabase link --project-ref YOUR-PROJECT-REF
 
-# 2. Add your AI key as a secret (for OpenAI: platform.openai.com/api-keys).
-npx supabase secrets set OPENAI_API_KEY=sk-your-key-here
+# 2. Add your AI key as a secret. By default the function uses Google's Gemini, which has a
+#    free tier: sign in at aistudio.google.com/apikey and click "Create API key".
+npx supabase secrets set AI_API_KEY=your-key-here
 
 # 3. Deploy the function (--use-api bundles it on Supabase's side, so Docker isn't needed)
 npx supabase functions deploy verify-snap --use-api
@@ -31,16 +32,45 @@ That's it — the app calls it with `supabase.functions.invoke('verify-snap', ..
 you tap **Use this photo** on the camera screen.
 
 > Prefer no CLI? You can also create the function and set the secret from the
-> Supabase dashboard (**Edge Functions**), pasting `verify-snap/index.ts`.
+> Supabase dashboard (**Edge Functions**), pasting `verify-snap/index.ts` and `judge.ts`.
+
+### Try the AI on a photo first
+
+`scripts/try-vision-model.mts` runs the function's own AI code (`verify-snap/judge.ts`) on
+your computer, so you can check a key, a model or a provider on real photos before
+changing the live settings. Each run is one call to the provider. In PowerShell:
+
+```powershell
+$env:AI_API_KEY = "your-key-here"
+npm run try-model -- C:\Users\you\Pictures\red-mug.jpg "something red"
+```
+
+It prints the verdict, the confidence (a match needs 0.6) and the model's reason. Set
+`AI_MODEL` or `AI_BASE_URL` in the same way to try something else. The key stays in that
+terminal window only.
 
 ### Settings
 
 | Secret | Default | What it does |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | required | Key for the vision model. |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Any vision-capable chat model. |
-| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible Chat Completions endpoint, so another provider can be tried with secrets alone. |
+| `AI_API_KEY` | required | Key for the vision model. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | Any vision-capable chat model from the provider. |
+| `AI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible Chat Completions endpoint works, so another provider can be tried with secrets alone. |
 | `AI_CALLS_PER_DAY` | `10` | Photo checks each player gets per day (Lagos time). A try handed back after a model failure still uses one. |
+
+**Gemini's free tier.** Free keys have a daily limit per model, shown on the rate-limit page
+in Google AI Studio; at 3 tries a day per player, a few hundred checks go a long way in
+testing. Two catches:
+- Google may use what free-tier requests send, the photos included, to improve its
+  products. Turning on billing for the key's Google Cloud project makes it a paid key, which
+  stops that and lifts the limits (well under a cent per check). Do this before launch, or
+  say it plainly in the privacy policy.
+- Players in the EU, UK or Switzerland may only be served with a paid key.
+
+**Another provider.** Set `AI_BASE_URL`, `AI_MODEL` and that provider's key in `AI_API_KEY`.
+For OpenAI: `https://api.openai.com/v1` and `gpt-4o-mini`. The provider must accept photos
+and JSON Schema replies (`response_format` of type `json_schema`); try it with
+`npm run try-model` first.
 
 Supabase provides `SUPABASE_URL` and the project's secret key to every Edge Function
 automatically — don't set them yourself. The function reads the key from
@@ -92,5 +122,7 @@ targets picked on the server for the same reason.
   description only and to ignore writing in the photo that tries to steer its answer.
 - The server can't tell a fresh camera shot from any JPEG sent straight to the API. Only
   device attestation (Play Integrity / App Attest) would close that; see Phase 6.
-- Cost control: images are resized to ~1024px and sent at `detail: "low"`, so each check is
-  a fraction of a cent, and `AI_CALLS_PER_DAY` caps each player.
+- Cost control: images are resized to ~1024px (and sent at `detail: "low"` to OpenAI), so
+  a paid check is a fraction of a cent, and `AI_CALLS_PER_DAY` caps each player.
+- The reply must fit a JSON Schema (`match`, `confidence`, `reason`). Temperature is only set
+  for OpenAI: Gemini 3 asks callers to leave it at its default.

@@ -33,14 +33,14 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 **First iPhone test fixes (PR #12):** the snap check now gives up after 45 seconds instead of spinning forever, the confirmation email opens the app instead of localhost, and signing in no longer flashes onboarding.
 
 ▶ **Next (needs you):**
-1. Pick the AI provider and set its key as a secret.
+1. Create a free Gemini API key at aistudio.google.com/apikey, try it on a photo with `npm run try-model`, then set it: `npx supabase secrets set AI_API_KEY=your-key` (see `supabase/functions/README.md`).
 2. In the Supabase dashboard: Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app. Then Authentication → Sign In / Providers → Email, turn **Confirm email** on and set the minimum password length to 8 (see `supabase/README.md`, step 5).
 3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code. Also try it sideways and with VoiceOver on (Settings → Accessibility → VoiceOver).
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
 - [x] **Phase 1 — Backend & Accounts**: Supabase client + auth context · sign-in / sign-up / onboarding · username + GPS-detected state picker · DB schema (profiles + user_progress + RLS) · auth-gated routing (`Stack.Protected`). **Verified end-to-end on the Android emulator** against live Supabase: new account → onboarding → app, with `profiles` + trigger-created `user_progress` rows confirmed. ▶ **Next (needs you):** repeat the run on your Android + iPhone via Expo Go to close out the plan's "on both phones" check.
-- [x] **Phase 2 — Camera + AI verification core**: expo-camera capture (camera-only) → resize/compress (expo-image-manipulator) → `verify-snap` Edge Function (OpenAI vision) → verdict UI. Client verified on the emulator; **function deployed + `OPENAI_API_KEY` secret wired**, and the app → function → OpenAI pipeline confirmed. ▶ **Next (needs you):** once the new backend is up, pick the AI provider, add billing and check a live verdict on a real phone.
+- [x] **Phase 2 — Camera + AI verification core**: expo-camera capture (camera-only) → resize/compress (expo-image-manipulator) → `verify-snap` Edge Function (OpenAI vision) → verdict UI. Client verified on the emulator; **function deployed + `OPENAI_API_KEY` secret wired**, and the app → function → OpenAI pipeline confirmed. ▶ **Next (needs you):** set the Gemini key (see "Next" above) and check a live verdict on a real phone.
 - [x] **Phase 3 — Daily challenge + streaks**: global daily item (same for everyone, rolls over at Africa/Lagos midnight) · 3-attempt/day cap + streak logic, all server-side (since the security pass, recorded only by `verify-snap` through server-only functions, and a missed day ends the streak straight away) · optional local daily reminder (expo-notifications; degrades gracefully in Expo Go). Migration `0002` applied to Supabase; `get_daily` verified live on the emulator.
 - [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock. Targets must be picked on the server (see `supabase/functions/README.md`).
 - [~] **Phase 5 — Leaderboard + Profile**: **per-state streak ranking live** — `get_state_leaderboard` RPC (SECURITY DEFINER, exposes only username + streaks) + Leaderboard screen (your-rank card, medals, "you" highlight) + **rank surfaced on the Profile tab** (`#N of M in <state>`), all **verified on the emulator** (migration `0003` applied). ▶ Still to do: weekly/monthly winner announcements.
@@ -49,7 +49,7 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 ## Tech stack
 - **App:** Expo (managed) SDK 58 · React Native 0.88 · React 19.3 · Expo Router · TypeScript _(store Expo Go only ever runs the **latest** SDK, so keep the project on the newest one)_
 - **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions) — project `snaparound` (`mzfixpxayonyobewowmy`), rebuilt 2026-12-08 with migrations `0001`–`0009` and `verify-snap` deployed (see [supabase/README.md](supabase/README.md)).
-- **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Provider still to decide: `OPENAI_BASE_URL` + `OPENAI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 10).
+- **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Google's Gemini Flash-Lite by default (free tier for testing; turn on billing before launch so Google doesn't use players' photos). `AI_BASE_URL` + `AI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 10).
 
 ## Devlog (build-in-public)
 LinkedIn drafts live in [docs/devlog/](docs/devlog/). One per feature/milestone.
