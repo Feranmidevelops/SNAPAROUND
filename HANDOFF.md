@@ -91,8 +91,8 @@ The new project already runs the top of this stack: migrations `0001`–`0009` a
 - **Notifications** only run in a **dev build** (they crash Expo Go on Android — handled via
   a lazy-require guard in `src/lib/notifications.ts`).
 - **Phase 6** — RLS audit, input validation and rate limiting are done (security pass).
-  Before launch: turn email confirmation back on (sign-ups are free accounts with their own
-  AI allowance), decide on an overall daily AI cap, and add device attestation (Play
+  Before launch: turn email confirmation on in the dashboard (sign-ups are free accounts with
+  their own AI allowance; the app and `supabase/config.jsonc` already expect it), decide on an overall daily AI cap, and add device attestation (Play
   Integrity / App Attest), since the server can't tell a camera shot from any JPEG. EAS
   builds, TestFlight + Play internal: not started.
 
