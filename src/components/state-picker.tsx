@@ -31,7 +31,7 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={value ? `State: ${value}. Change it` : 'Choose your state'}
-        style={[styles.field, { backgroundColor: colors.backgroundElement, borderColor: colors.border }]}>
+        style={[styles.field, { backgroundColor: colors.backgroundElement, borderColor: colors.fieldBorder }]}>
         <ThemedText themeColor={value ? 'text' : 'textSecondary'}>
           {value ?? 'Select your state'}
         </ThemedText>

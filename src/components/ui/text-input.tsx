@@ -31,7 +31,7 @@ export const ThemedTextInput = forwardRef<ComponentRef<typeof TextInput>, TextIn
           backgroundColor: colors.backgroundElement,
           color: colors.text,
           // The field you're typing in gets a strong outline in the text colour.
-          borderColor: focused ? colors.text : colors.border,
+          borderColor: focused ? colors.text : colors.fieldBorder,
         },
         style,
       ]}
