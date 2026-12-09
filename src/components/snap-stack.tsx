@@ -44,20 +44,20 @@ export function SnapStack() {
         photo={Palette.sage}
         icon="leaf"
         rotate="-11deg"
-        position={{ left: 0, top: 30 }}
+        position={{ left: 0, top: 64 }}
       />
       <SnapCard
         caption="something yellow"
         photo={Palette.yellow}
         rotate="10deg"
-        position={{ right: 0, top: 22 }}
+        position={{ right: 0, top: 54 }}
       />
       <SnapCard
         caption="a cup or a mug"
         photo={Palette.navy}
         icon="cafe"
         rotate="-2deg"
-        position={{ left: 76, top: 0 }}
+        position={{ left: 86, top: 0 }}
         matched
       />
     </View>
@@ -67,7 +67,8 @@ export function SnapStack() {
 const CARD_WIDTH = 148;
 
 const styles = StyleSheet.create({
-  stage: { width: 300, height: 216, alignSelf: 'center' },
+  // The back cards sit low enough that their captions show below the front one.
+  stage: { width: 320, height: 250, alignSelf: 'center' },
   card: {
     position: 'absolute',
     width: CARD_WIDTH,
