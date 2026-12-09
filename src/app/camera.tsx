@@ -16,6 +16,31 @@ import { verifySnap, type Verdict } from '@/lib/verify';
 
 type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 
+// Shrinking a photo takes well under a second; if it hasn't finished in this long it never will.
+const PREPARE_TIMEOUT_MS = 20_000;
+
+/** Reject with `message` if `promise` hasn't settled within `ms`. */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err: unknown) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+/** In development, print each step of a snap to the Metro terminal so a stall shows where. */
+function logStep(step: string) {
+  if (__DEV__) console.log(`[snap] ${step}`);
+}
+
 export default function CameraScreen() {
   const router = useRouter();
   // The camera is for the daily: the server judges the photo against today's challenge and
@@ -72,14 +97,24 @@ export default function CameraScreen() {
     setError(null);
     setStage('verifying');
     try {
+      const started = Date.now();
+      logStep('shrinking the photo');
       // Resize + compress before upload to cut AI cost and latency.
-      const context = ImageManipulator.manipulate(photoUri);
-      context.resize({ width: 1024 });
-      const rendered = await context.renderAsync();
-      const out = await rendered.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+      const out = await withTimeout(
+        (async () => {
+          const context = ImageManipulator.manipulate(photoUri);
+          context.resize({ width: 1024 });
+          const rendered = await context.renderAsync();
+          return rendered.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+        })(),
+        PREPARE_TIMEOUT_MS,
+        "Couldn't get your photo ready. Try taking it again.",
+      );
       if (!out.base64) throw new Error('Could not read the image data.');
 
+      logStep(`sending ${Math.round(out.base64.length / 1024)} KB after ${Date.now() - started} ms`);
       const res = await verifySnap(out.base64);
+      logStep(res.ok ? `verdict back after ${Date.now() - started} ms` : `failed after ${Date.now() - started} ms: ${res.error}`);
       setDaily(res.daily);
       if (!res.ok) {
         setError(res.error);

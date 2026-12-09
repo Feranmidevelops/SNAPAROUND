@@ -1,5 +1,11 @@
+import { FunctionsFetchError } from '@supabase/supabase-js';
+
 import { toDailyResult, type DailyResult } from '@/lib/daily';
 import { supabase } from '@/lib/supabase';
+
+// Long enough for the server's own 20-second limit on the AI plus the upload, short enough
+// that a dropped connection doesn't leave the player watching a spinner forever.
+const VERIFY_TIMEOUT_MS = 45_000;
 
 export type Difficulty = 'easy' | 'medium';
 
@@ -33,8 +39,19 @@ export async function verifySnap(base64: string): Promise<VerifyResult> {
   const body = { mode: 'daily', image_base64: base64 };
 
   try {
-    const { data, error } = await supabase.functions.invoke('verify-snap', { body });
+    const { data, error } = await supabase.functions.invoke('verify-snap', {
+      body,
+      timeout: VERIFY_TIMEOUT_MS,
+    });
 
+    if (error instanceof FunctionsFetchError) {
+      // The request never got an answer: no connection, or it ran past the time limit.
+      return {
+        ok: false,
+        error: "Couldn't reach the photo checker. Check your connection and try again.",
+        daily: null,
+      };
+    }
     if (error) {
       // FunctionsHttpError carries the function's response body in `context`.
       let message = error.message || 'Verification failed. Please try again.';
