@@ -111,7 +111,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase
           .from('profiles')
           .insert({ id: user.id, username, state });
-        if (error) return { error: error.message };
+        if (error) {
+          // 23505 = unique violation (name taken, any case); 23514 = failed a CHECK rule.
+          if (error.code === '23505') return { error: 'That username is taken — try another.' };
+          if (error.code === '23514') return { error: 'Please check your username and state, then try again.' };
+          return { error: error.message };
+        }
         await refreshProfile();
         return {};
       },

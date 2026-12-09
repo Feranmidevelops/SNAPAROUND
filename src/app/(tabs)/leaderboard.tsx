@@ -109,7 +109,7 @@ export default function LeaderboardScreen() {
       <SafeAreaView style={styles.fill}>
         <FlatList
           data={board.top}
-          keyExtractor={(item) => item.userId}
+          keyExtractor={(item) => item.username}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={<Header board={board} colors={colors} />}

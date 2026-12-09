@@ -75,13 +75,12 @@ export default function OnboardingScreen() {
     }
 
     setSaving(true);
-    // Friendly pre-check before the database unique constraint kicks in.
-    const { data: existing } = await supabase
-      .from('profiles')
-      .select('username')
-      .eq('username', trimmed)
-      .maybeSingle();
-    if (existing) {
+    // Friendly pre-check before the database unique constraint kicks in. Profiles are
+    // private, so the server answers "is this name free?" rather than us reading the table.
+    const { data: available } = await supabase.rpc('is_username_available', {
+      p_username: trimmed,
+    });
+    if (available === false) {
       setSaving(false);
       setError('That username is taken — try another.');
       return;

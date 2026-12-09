@@ -29,8 +29,22 @@ npx expo start -c
 
 ## 4. Create the database tables
 1. In Supabase: **SQL Editor → New query**.
-2. Open `supabase/migrations/0001_profiles_and_progress.sql`, copy the whole file, paste it in, and click **Run**.
-3. You should see it create the `profiles` and `user_progress` tables with Row Level Security enabled.
+2. Run every file in `supabase/migrations/` **in number order** (`0001`, `0002`, …): open it,
+   copy the whole file, paste it in, and click **Run**. Each file is safe to re-run.
+3. Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
+   `daily_challenges` and `daily_submissions` tables, all with Row Level Security enabled.
+
+> `0004_lock_down_access.sql` is the security pass: players can't write their own streaks
+> or attempts, and each function can only be called by the roles that need it. Don't skip it.
+
+### Checking the security rules
+`supabase/tests/database/` holds pgTAP tests that try the known cheats (editing your own
+streak, resetting attempts, reading other players' profiles, …) and expect each one to fail.
+With the Supabase CLI and a local stack running:
+
+```
+supabase test db
+```
 
 ## 5. Turn off email confirmation (for now)
 So you can test sign-up instantly without checking email:

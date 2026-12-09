@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 /** One ranked player on a state leaderboard. */
 export type LeaderboardEntry = {
   rank: number;
-  userId: string;
+  /** Unique (case-insensitively) across all players, so it doubles as the list key. */
   username: string;
   currentStreak: number;
   longestStreak: number;
@@ -29,7 +29,6 @@ export type StateLeaderboard = {
 
 type RawEntry = {
   rank?: number;
-  user_id?: string;
   username?: string;
   current_streak?: number;
   longest_streak?: number;
@@ -73,7 +72,6 @@ export async function getStateLeaderboard(limit = 50): Promise<StateLeaderboard>
       : null,
     top: (raw.top ?? []).map((e) => ({
       rank: Number(e.rank) || 0,
-      userId: e.user_id ?? '',
       username: e.username ?? '',
       currentStreak: Number(e.current_streak) || 0,
       longestStreak: Number(e.longest_streak) || 0,
