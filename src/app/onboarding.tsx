@@ -12,6 +12,7 @@ import { ThemedTextInput } from '@/components/ui/text-input';
 import { matchState } from '@/constants/states';
 import { onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
 import { supabase } from '@/lib/supabase';
 
 function validateUsername(name: string): string | null {
@@ -31,7 +32,7 @@ export default function OnboardingScreen() {
   const [state, setState] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
   const [locationNote, setLocationNote] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedError();
   const [saving, setSaving] = useState(false);
 
   const detectLocation = async () => {

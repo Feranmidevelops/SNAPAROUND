@@ -15,6 +15,8 @@ import { Dots } from '@/components/ui/dots';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
 import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
+import { announce } from '@/lib/announce';
 import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
 import { verifySnap, type Verdict } from '@/lib/verify';
 
@@ -22,6 +24,10 @@ type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 
 // Shrinking a photo takes well under a second; if it hasn't finished in this long it never will.
 const PREPARE_TIMEOUT_MS = 20_000;
+
+// What a screen reader says when the verdict lands, before the AI's reason.
+const MATCH_HEADLINE = 'It’s a match. Nailed it!';
+const MISS_HEADLINE = 'Not a match.';
 
 /** Reject with `message` if `promise` hasn't settled within `ms`. */
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
@@ -60,7 +66,7 @@ export default function CameraScreen() {
   const [stage, setStage] = useState<Stage>('camera');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedError();
   const [capturing, setCapturing] = useState(false);
   const [daily, setDaily] = useState<DailyResult | null>(null);
   // What the photo was actually judged against (the server's own prompt).
@@ -100,6 +106,7 @@ export default function CameraScreen() {
     if (!photoUri) return;
     setError(null);
     setStage('verifying');
+    announce('Checking your snap. This takes a few seconds.');
     try {
       const started = Date.now();
       logStep('shrinking the photo');
@@ -128,6 +135,7 @@ export default function CameraScreen() {
       setVerdict(res.verdict);
       if (res.prompt) setJudgedPrompt(res.prompt);
       setStage('result');
+      announce([res.verdict.match ? MATCH_HEADLINE : MISS_HEADLINE, res.verdict.reason].filter(Boolean).join(' '));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong verifying your snap.');
       setStage('preview');
@@ -242,7 +250,7 @@ export default function CameraScreen() {
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
             {stage === 'verifying' ? (
-              <View style={styles.verifying} accessibilityLiveRegion="polite">
+              <View style={styles.verifying}>
                 <ActivityIndicator size="large" color={colors.tintText} />
                 <ThemedText type="subtitle">Checking your snap…</ThemedText>
                 <ThemedText themeColor="textSecondary">

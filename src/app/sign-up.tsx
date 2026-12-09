@@ -11,6 +11,7 @@ import { Pill } from '@/components/ui/pill';
 import { ThemedTextInput } from '@/components/ui/text-input';
 import { onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 const BLOCK = Palette.sage;
@@ -21,7 +22,7 @@ export default function SignUpScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedError();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
