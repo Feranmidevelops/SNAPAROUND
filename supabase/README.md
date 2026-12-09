@@ -69,9 +69,11 @@ With the Supabase CLI and a local stack running:
 supabase test db
 ```
 
-Supabase's own checker should show only three warnings, for `get_daily`,
-`get_state_leaderboard` and `is_username_available`. Those are the app's API functions,
-and players are meant to call them:
+Supabase's own checker should show only four warnings, for `get_daily`,
+`get_state_leaderboard`, `is_username_available` and `delete_my_account`. Those are the
+app's API functions, and players are meant to call them. A fifth, leaked-password
+protection, goes once you turn on "Prevent use of leaked passwords" in the Authentication
+settings, which needs the Pro plan:
 
 ```
 npx supabase db advisors --remote
