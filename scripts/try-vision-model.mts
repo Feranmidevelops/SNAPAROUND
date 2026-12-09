@@ -5,8 +5,9 @@
 //   npm run try-model -- photo.jpg "something red"
 //
 // AI_BASE_URL and AI_MODEL are optional, as in the function: without them it uses Gemini
-// Flash-Lite. The app sends a photo about 1024 px wide; a full-size phone photo works too,
-// it just costs more. Each run is one paid (or free-tier) call to the provider.
+// Flash-Lite. The app sends a photo about 1024 px wide (100-300 KB); like verify-snap, this
+// refuses anything over about 1.5 MB, so use a smaller copy of a full-size camera photo.
+// Each run is one paid (or free-tier) call to the provider.
 
 import { readFileSync } from "node:fs";
 import {
@@ -42,6 +43,16 @@ async function main(): Promise<number> {
     console.error("That file isn't a JPEG. verify-snap only accepts JPEG photos.");
     return 1;
   }
+  // Same limit as MAX_PHOTO_BASE64_CHARS in verify-snap/index.ts.
+  const base64 = photo.toString("base64");
+  if (base64.length > 2_000_000) {
+    const mb = (photo.length / 1024 / 1024).toFixed(1);
+    console.error(
+      `That photo is ${mb} MB. verify-snap refuses anything over about 1.5 MB; the app sends ` +
+        "about 1024 px wide. Try a smaller copy, e.g. Paint's Resize, or a photo from your phone.",
+    );
+    return 1;
+  }
 
   const ai: AiSettings = {
     apiKey,
@@ -54,7 +65,7 @@ async function main(): Promise<number> {
   console.log(`Photo: ${photoPath} (${Math.round(photo.length / 1024)} KB), target: ${JSON.stringify(target)}`);
 
   const started = Date.now();
-  const result = await judge(ai, photo.toString("base64"), target);
+  const result = await judge(ai, base64, target);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
 
   if (!result.ok) {
