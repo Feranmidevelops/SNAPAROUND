@@ -1,5 +1,4 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
@@ -7,29 +6,12 @@ import { AuthProvider, useAuth } from '@/contexts/auth-context';
 
 function RootNavigator() {
   const { session, isOnboarded, isLoading } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
 
-  useEffect(() => {
-    if (isLoading) return;
-
-    const inAuthGroup = segments[0] === '(auth)';
-    const onOnboarding = segments.includes('onboarding');
-
-    if (!session) {
-      // Not signed in -> only the auth screens (sign-in / sign-up) are allowed.
-      if (!inAuthGroup || onOnboarding) router.replace('/sign-in');
-    } else if (!isOnboarded) {
-      // Signed in but profile not set up yet -> onboarding.
-      if (!onOnboarding) router.replace('/onboarding');
-    } else if (inAuthGroup) {
-      // Signed in and onboarded -> into the app.
-      router.replace('/');
-    }
-  }, [session, isOnboarded, isLoading, segments, router]);
-
+  // Hold on a spinner until we know whether there's a session (and, if so, whether
+  // the profile is loaded). Mounting the navigator only after this avoids redirecting
+  // before it's ready.
   if (isLoading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
@@ -38,10 +20,29 @@ function RootNavigator() {
     );
   }
 
+  const signedIn = !!session;
+
+  // Declarative auth gating. Exactly one group is reachable at a time, so Expo Router
+  // redirects to the first accessible screen whenever the guards change (sign in/out,
+  // finishing onboarding). No manual router.replace — that fired before the navigator
+  // was mounted and left new users stranded on the tabs.
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
+      {/* Not signed in → only the auth screens (sign-in is the anchor). */}
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="sign-up" />
+      </Stack.Protected>
+
+      {/* Signed in but no profile yet → force onboarding. */}
+      <Stack.Protected guard={signedIn && !isOnboarded}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+
+      {/* Signed in and onboarded → the app. */}
+      <Stack.Protected guard={signedIn && isOnboarded}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
     </Stack>
   );
 }
