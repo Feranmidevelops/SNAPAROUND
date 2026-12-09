@@ -119,21 +119,17 @@ export default function OnboardingScreen() {
           </ThemedText>
         </>
       }>
-      <View style={styles.field}>
-        <ThemedText type="smallBold">Username</ThemedText>
-        <ThemedTextInput
-          placeholder="e.g. snapking"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="username-new"
-          maxLength={20}
-          value={username}
-          onChangeText={setUsername}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          3 to 20 letters, numbers or underscores.
-        </ThemedText>
-      </View>
+      <ThemedTextInput
+        label="Username"
+        hint="3 to 20 letters, numbers or underscores."
+        placeholder="e.g. snapking"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username-new"
+        maxLength={20}
+        value={username}
+        onChangeText={setUsername}
+      />
 
       <View style={styles.field}>
         <ThemedText type="smallBold">State</ThemedText>

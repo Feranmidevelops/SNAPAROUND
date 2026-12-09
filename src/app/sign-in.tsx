@@ -61,7 +61,8 @@ export default function SignInScreen() {
       )}
 
       <ThemedTextInput
-        placeholder="Email"
+        label="Email"
+        placeholder="you@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
@@ -73,7 +74,7 @@ export default function SignInScreen() {
       />
       <ThemedTextInput
         ref={passwordRef}
-        placeholder="Password"
+        label="Password"
         secureTextEntry
         autoComplete="current-password"
         textContentType="password"

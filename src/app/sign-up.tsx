@@ -87,7 +87,8 @@ export default function SignUpScreen() {
           )}
 
           <ThemedTextInput
-            placeholder="Email"
+            label="Email"
+            placeholder="you@example.com"
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -99,7 +100,8 @@ export default function SignUpScreen() {
           />
           <ThemedTextInput
             ref={passwordRef}
-            placeholder="Password (6 or more characters)"
+            label="Password"
+            hint="At least 6 characters."
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
