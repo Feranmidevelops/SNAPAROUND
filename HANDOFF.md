@@ -17,41 +17,60 @@ model** judges whether it matches, you build a **daily streak**, and you compete
 - **App:** Expo **SDK 57** (managed), React Native 0.86, React 19, Expo Router
   (file-based), TypeScript. Source under `src/` (routes in `src/app/`).
 - **Backend:** Supabase — Auth + Postgres (RLS on every table) + Edge Functions.
-  Project ref `juvwmbjtspzffdzarxvo`.
-- **AI:** OpenAI vision (`gpt-4o-mini`) via the `verify-snap` Edge Function.
+  The original project no longer exists; create a new one by following `supabase/README.md`.
+- **AI:** a vision model (`gpt-4o-mini` by default; any OpenAI-compatible provider works via
+  `OPENAI_BASE_URL`) through the `verify-snap` Edge Function.
   **The AI key lives only as a Supabase secret — never in the app bundle.**
 - ⚠️ Expo changed a lot in SDK 57 — check the versioned docs
   (`https://docs.expo.dev/versions/v57.0.0/`) before writing code (enforced in `AGENTS.md`).
 
 ## Where the work is
-- Active branch: **`phase-3-daily-streaks`** (ahead of `main`; check it out).
-- All three DB migrations (`supabase/migrations/0001–0003`) are **already applied** to the
-  Supabase project. The `verify-snap` Edge Function is **already deployed**.
+The work is a stack of pull requests, each based on the one before; none is merged into
+`main` yet. Review and merge them in order:
+
+| PR | Branch | What |
+| --- | --- | --- |
+| #1 | `phase-1-complete` | Accounts, onboarding, schema |
+| #2 | `phase-2-camera-ai` | Camera + `verify-snap` |
+| #3 | `phase-3-daily-streaks` | Daily challenge, streaks, reminder |
+| #4 | `phase-5-state-leaderboard` | Per-state leaderboard |
+| #5 | `fix/lock-down-database` | Security pass 1: table + function privileges (`0004`) |
+| #6 | `fix/server-side-daily-verdicts` | Security pass 2: `verify-snap` records the daily (`0005`) |
+| #7 | `fix/expire-missed-streaks` | Missed streaks show as 0 (`0006`) |
+
+Nothing is deployed: the database needs migrations `0001`–`0006` and `verify-snap` needs
+deploying on the new project.
 
 ## What works today
 - **Phase 0–1:** app shell, Supabase auth, sign-up/login, username + GPS→state onboarding,
   RLS, auth-gated routing. Verified on the Android emulator.
 - **Phase 2:** camera capture (camera-only) → resize/compress → `verify-snap` → verdict UI.
   Pipeline is wired and **confirmed reaching OpenAI** end-to-end.
-- **Phase 3:** global daily challenge + server-side streaks (`get_daily` / `submit_daily`,
-  3-try/day cap, Africa/Lagos midnight rollover) + optional local daily reminder.
-  `get_daily` verified live.
+- **Phase 3:** global daily challenge + server-side streaks (3-try/day cap, Africa/Lagos
+  midnight rollover) + optional local daily reminder. `get_daily` verified live on the old
+  project.
 - **Phase 5 (partial):** per-state streak **leaderboard** (`get_state_leaderboard` RPC,
-  `SECURITY DEFINER`, exposes only username + streaks) + **rank on Profile**. Verified live.
+  `SECURITY DEFINER`, exposes only username + streaks) + **rank on Profile**. Verified live on the old project.
+- **Security pass:** players can only read their own rows and can't write game state at all.
+  A daily snap sends only the photo; `verify-snap` counts the try, judges it against the
+  server's prompt and records the result through server-only functions. AI checks are
+  capped per player (`AI_CALLS_PER_DAY`), and a missed day ends a streak straight away.
+  Covered by pgTAP tests in `supabase/tests/database/` (`supabase test db`).
 
-## 🚧 The one blocker
-The OpenAI account/key returns **`429 insufficient_quota`** — no billing/credit. **Until
-credit is added, the AI never returns a real verdict**, so the daily verdict→streak path
-and any Arcade work stay unverifiable. This is the critical-path item.
+## 🚧 Blockers
+1. **No backend.** The Supabase project was deleted. Create a new one, run every migration
+   in order and deploy `verify-snap` (`supabase/README.md`, `supabase/functions/README.md`).
+2. **No AI provider yet.** Pick one and add billing; until then the AI never returns a real
+   verdict, so the daily verdict→streak path stays unverified on a phone.
+3. **Expo SDK 58.** Store Expo Go only runs the latest SDK, so the app needs upgrading from
+   57 before it runs on a phone again.
 
 ## What's left
 **AI:**
-1. Add OpenAI billing (unblocks everything).
+1. Pick the AI provider and add billing (unblocks everything).
 2. Tune the verifier against real photos (Easy 60% vs Medium 80% gates + prompt) — never
    tested on real images yet.
-3. **Add per-user rate limiting to `verify-snap`** — currently uncapped = cost risk
-   (the 3/day cap is only in `submit_daily`, after the AI call).
-4. Richer verdict fields (color_coverage / occlusion) + framing feedback — planned, not built.
+3. Richer verdict fields (color_coverage / occlusion) + framing feedback — planned, not built.
 
 **Other:**
 - **Phase 4 Arcade** — not started (tables, scoring, hearts, unlocks, weekly tier-lock).
@@ -59,8 +78,8 @@ and any Arcade work stay unverifiable. This is the critical-path item.
 - **Phase 5 announcements** — weekly/monthly `leaderboard_snapshots` + view: not built.
 - **Notifications** only run in a **dev build** (they crash Expo Go on Android — handled via
   a lazy-require guard in `src/lib/notifications.ts`).
-- **Phase 6** — RLS audit, input validation, rate limiting, EAS builds, TestFlight + Play
-  internal: not started.
+- **Phase 6** — RLS audit, input validation and rate limiting are done (security pass);
+  EAS builds, TestFlight + Play internal: not started.
 
 ## How to run (Windows)
 1. `npm install`.
@@ -73,17 +92,21 @@ and any Arcade work stay unverifiable. This is the critical-path item.
    `@/global.css` missing type decl (harmless; app runs).
 
 Backend changes: SQL migrations are applied by pasting the file into the Supabase dashboard
-SQL editor (see `supabase/README.md`); Edge Functions deploy via the Supabase CLI
+SQL editor, in number order (see `supabase/README.md`). Every new function needs
+`revoke execute ... from public, anon` before granting it to the roles that should call it,
+and anything that changes game state belongs in a server-only function, not a table grant. Edge Functions deploy via the Supabase CLI
 (`supabase functions deploy verify-snap`, see `supabase/functions/README.md`).
 
 ## Gotchas
 - **Emulator camera is a blank virtual scene** — real AI-verdict testing needs a **physical
   phone** (Expo Go works for camera + verify; only notifications need a dev build).
+- **Re-running an old migration** undoes the later ones (e.g. `0002` brings back the old
+  `submit_daily`), so re-run every file after it too.
 - **Rotate any secrets** shared during setup (Supabase access token + OpenAI key) — treat
   anything pasted into chat/tickets as compromised. `OPENAI_API_KEY` is a Supabase Edge
   Function secret.
 
 ## First things to test once billing is on (real phone)
 Snap a matching vs non-matching object → correct verdict; Easy vs Medium threshold behavior;
-daily streak +1 / 3-try cap / next-day increment / miss-reset; leaderboard reorders by
+daily streak +1 / 3-try cap / next-day increment / a missed day shows 0; leaderboard reorders by
 streak; RLS cross-user read fails.
