@@ -47,7 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(false);
+  // Which user `profile` was fetched for. Until it matches the signed-in user, we don't
+  // know yet whether they've onboarded, so the app keeps waiting rather than guessing.
+  const [profileFor, setProfileFor] = useState<string | null>(null);
 
   // Subscribe to auth state. This fires INITIAL_SESSION on mount with the persisted
   // session (or null), which is what flips `initialized` to true.
@@ -67,16 +69,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!initialized) return;
     if (!userId) {
       setProfile(null);
+      setProfileFor(null);
       return;
     }
     let active = true;
-    setProfileLoading(true);
     fetchProfile(userId)
       .then((p) => {
         if (active) setProfile(p);
       })
+      .catch(() => {
+        if (active) setProfile(null);
+      })
       .finally(() => {
-        if (active) setProfileLoading(false);
+        if (active) setProfileFor(userId);
       });
     return () => {
       active = false;
@@ -91,7 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       session,
       profile,
-      isLoading: !initialized || profileLoading,
+      // Checked during render, not after an effect: the moment someone signs in, their
+      // profile is still unknown. Treating that frame as "not onboarded" briefly sent
+      // returning players towards onboarding and made the router warn about it.
+      isLoading: !initialized || (userId !== null && profileFor !== userId),
       isOnboarded: Boolean(profile?.username && profile?.state),
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -130,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       refreshProfile,
     };
-  }, [session, profile, initialized, profileLoading, userId]);
+  }, [session, profile, initialized, profileFor, userId]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
