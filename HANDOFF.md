@@ -40,6 +40,7 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #8 | `fix/review-follow-ups` | Re-review fixes: profiles fixed after onboarding (`0007`), no practice mode, AI timeout |
 | #9 | `chore/new-supabase-project` | New backend: CLI config, new key variable, explicit table grants (`0008`), advisor fixes (`0009`) |
 | #10 | `feat/retro-palette` | Retro colour palette in `src/constants/theme.ts`, light and dark, every text colour AA |
+| #11 | `chore/expo-sdk-58` | Expo SDK 58 (React Native 0.88, React 19.3), so the store Expo Go runs it |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
 `verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with
