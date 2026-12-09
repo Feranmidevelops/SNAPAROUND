@@ -115,8 +115,10 @@ and anything that changes game state belongs in a server-only function, not a ta
 ## Gotchas
 - **Emulator camera is a blank virtual scene** — real AI-verdict testing needs a **physical
   phone** (Expo Go works for camera + verify; only notifications need a dev build).
-- **Re-running an old migration** undoes the later ones (e.g. `0002` brings back the old
-  `submit_daily`), so re-run every file after it too.
+- **Old migrations refuse to run again** once a later one is applied: re-running `0002`, say,
+  would bring back the old `submit_daily` that let players claim wins. Each file checks
+  `supabase_migrations.schema_migrations` first, so this only protects projects set up with
+  the CLI. Apply new migrations with `npx supabase db push --remote`.
 - **Midnight edge case:** if two tries straddle Lagos midnight and finish out of order (only
   possible from two devices at once), the streak can drop to 1. It only hurts that player.
 - **Keeping it accessible:**

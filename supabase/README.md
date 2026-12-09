@@ -43,8 +43,10 @@ which migrations it has applied, so later `db push --remote` runs only add the n
 
 **Or by hand.** In Supabase: **SQL Editor → New query**, then run every file in
 `supabase/migrations/` **in number order** (`0001`, `0002`, …): open it, copy the whole file,
-paste it in, and click **Run**. Each file is safe to re-run, but later files tighten what
-earlier ones set up, so if you re-run an earlier file, re-run every file after it too.
+paste it in, and click **Run**. Run each file once: later files tighten what earlier ones
+set up, so running an earlier file again would undo their fixes. On a project set up with the
+CLI, each file checks which migrations are applied and stops with an error if a later one is
+already in.
 
 Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
    `daily_challenges`, `daily_submissions` and `ai_usage` tables, all with Row Level

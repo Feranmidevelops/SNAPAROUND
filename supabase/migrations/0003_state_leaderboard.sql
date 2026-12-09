@@ -1,6 +1,7 @@
 -- SNAPAROUND - Phase 5 schema: per-state leaderboard
 -- Apply by pasting this whole file into the Supabase dashboard SQL editor
--- (see supabase/README.md). Safe to re-run.
+-- (see supabase/README.md). It stops if a later
+-- migration is already applied.
 --
 -- Adds one RPC: get_state_leaderboard() - ranks players in the caller's own state.
 --
@@ -14,6 +15,20 @@
 -- tie-broken by longest_streak, then signup order for a stable, deterministic order.
 -- Points (easy/medium/hard) aren't awarded until Arcade (Phase 4), so they're not used
 -- for ranking yet -- this can evolve into a combined score later without a client change.
+
+-- Running this file again after a later migration would undo that migration's fixes (for
+-- example, bring back a function players could cheat with), so it stops if one is applied.
+-- Apply new migrations with `npx supabase db push --remote`, which runs each file once.
+do $guard$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    if exists (select 1 from supabase_migrations.schema_migrations where version > '0003') then
+      raise exception 'Migration 0003 is already followed by later migrations; running it again would undo their fixes.'
+        using hint = 'Apply new migrations with: npx supabase db push --remote';
+    end if;
+  end if;
+end
+$guard$;
 
 create or replace function public.get_state_leaderboard(p_limit integer default 50)
 returns json

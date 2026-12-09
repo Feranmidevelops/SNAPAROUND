@@ -1,6 +1,7 @@
 -- SNAPAROUND - Phase 3 schema: daily challenge + streaks
 -- Apply by pasting this whole file into the Supabase dashboard SQL editor
--- (see supabase/README.md, step "Phase 3"). Safe to re-run.
+-- (see supabase/README.md, step "Phase 3"). It stops if a later
+-- migration is already applied.
 --
 -- Adds:
 --   * challenge_pool     - curated prompts (source for the daily item + arcade)
@@ -13,6 +14,20 @@
 --
 -- "Today" is always computed in Africa/Lagos so the global daily rolls over at
 -- local midnight for everyone, independent of each device's clock/timezone.
+
+-- Running this file again after a later migration would undo that migration's fixes (for
+-- example, bring back a function players could cheat with), so it stops if one is applied.
+-- Apply new migrations with `npx supabase db push --remote`, which runs each file once.
+do $guard$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    if exists (select 1 from supabase_migrations.schema_migrations where version > '0002') then
+      raise exception 'Migration 0002 is already followed by later migrations; running it again would undo their fixes.'
+        using hint = 'Apply new migrations with: npx supabase db push --remote';
+    end if;
+  end if;
+end
+$guard$;
 
 -- Attempts allowed per user per day before the daily locks (see Open Items: "suggest 3").
 -- Keep this in sync with MAX_DAILY_ATTEMPTS in src/lib/daily.ts.

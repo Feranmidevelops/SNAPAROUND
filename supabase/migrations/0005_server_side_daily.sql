@@ -1,5 +1,6 @@
 -- SNAPAROUND - Security pass: the AI check is the only judge of a daily snap
--- Apply after 0004 by pasting this whole file into the Supabase SQL editor. Safe to re-run.
+-- Apply after 0004 by pasting this whole file into the Supabase SQL editor. It stops if a later
+-- migration is already applied.
 --
 -- Before, the app asked verify-snap for a verdict and then reported it to the database
 -- itself through submit_daily(p_verdict), so anyone could skip the photo and send "true".
@@ -12,6 +13,20 @@
 -- These functions take the player's id as an argument, so only the service role may
 -- call them. verify-snap gets the id from the caller's verified login token.
 -- Tests: supabase/tests/database/02_daily_verdicts.test.sql
+
+-- Running this file again after a later migration would undo that migration's fixes (for
+-- example, bring back a function players could cheat with), so it stops if one is applied.
+-- Apply new migrations with `npx supabase db push --remote`, which runs each file once.
+do $guard$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    if exists (select 1 from supabase_migrations.schema_migrations where version > '0005') then
+      raise exception 'Migration 0005 is already followed by later migrations; running it again would undo their fixes.'
+        using hint = 'Apply new migrations with: npx supabase db push --remote';
+    end if;
+  end if;
+end
+$guard$;
 
 -- 1. ai_usage: paid vision calls per player per day (Lagos date). Server-only.
 create table if not exists public.ai_usage (
