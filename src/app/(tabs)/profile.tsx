@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { ColorScreen } from '@/components/color-screen';
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { Colors, DisplayFont, DisplayMaxScale, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
+import { announce } from '@/lib/announce';
 import { getStateLeaderboard } from '@/lib/leaderboard';
 import {
   disableDailyReminder,
@@ -29,7 +31,7 @@ const BLOCK = Palette.yellow;
 const ON_BLOCK = onBlock(BLOCK);
 
 export default function ProfileScreen() {
-  const { profile, session, signOut } = useAuth();
+  const { profile, session, signOut, deleteAccount } = useAuth();
   const router = useRouter();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
@@ -39,6 +41,8 @@ export default function ProfileScreen() {
   const [reminder, setReminder] = useState<ReminderTime | null>(null);
   const [savingReminder, setSavingReminder] = useState(false);
   const [reminderError, setReminderError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useAnnouncedError();
 
   // Load the saved reminder time once.
   useEffect(() => {
@@ -85,6 +89,31 @@ export default function ProfileScreen() {
     } finally {
       setSavingReminder(false);
     }
+  };
+
+  const deleteNow = async () => {
+    setDeleteError(null);
+    setDeleting(true);
+    const res = await deleteAccount();
+    if (res.error) {
+      setDeleting(false);
+      setDeleteError(res.error);
+      return;
+    }
+    // Signing out takes the app back to the sign-in screen.
+    announce('Your account has been deleted.');
+  };
+
+  // Both stores require in-app deletion. It can't be undone, so it asks first.
+  const confirmDelete = () => {
+    Alert.alert(
+      'Delete your account?',
+      'Your streak, your place on the leaderboard and your login will be deleted for good. This can’t be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: deleteNow },
+      ],
+    );
   };
 
   const initial = (profile?.username ?? '?').charAt(0).toUpperCase();
@@ -185,6 +214,25 @@ export default function ProfileScreen() {
       </View>
 
       <Button label="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />
+
+      <View style={styles.deleteArea}>
+        <Pressable
+          onPress={confirmDelete}
+          disabled={deleting}
+          accessibilityRole="button"
+          accessibilityHint="Deletes your streak, leaderboard place and login for good"
+          accessibilityState={{ disabled: deleting, busy: deleting }}
+          style={({ pressed }) => [styles.deleteButton, { opacity: deleting ? 0.6 : pressed ? 0.7 : 1 }]}>
+          <Text style={[styles.deleteLabel, { color: colors.miss }]}>
+            {deleting ? 'Deleting your account…' : 'Delete account'}
+          </Text>
+        </Pressable>
+        {deleteError ? (
+          <ThemedText type="small" themeColor="miss" style={styles.centred}>
+            {deleteError}
+          </ThemedText>
+        ) : null}
+      </View>
     </ColorScreen>
   );
 }
@@ -259,4 +307,9 @@ const styles = StyleSheet.create({
   },
   chipLabel: { fontFamily: DisplayFont.bold, fontSize: 15 },
   accountRow: { gap: 2 },
+  // Out of the way below Sign out, and plain text, so it's hard to hit by accident.
+  deleteArea: { alignItems: 'center', gap: Spacing.one, marginTop: Spacing.two },
+  deleteButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three },
+  deleteLabel: { fontFamily: DisplayFont.bold, fontSize: 15, textDecorationLine: 'underline' },
+  centred: { textAlign: 'center' },
 });

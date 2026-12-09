@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { disableDailyReminder } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
 export type Profile = {
@@ -24,6 +25,8 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (email: string, password: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  /** Deletes the player's account and everything in it for good, then signs out. */
+  deleteAccount: () => Promise<AuthResult>;
   completeOnboarding: (username: string, state: string) => Promise<AuthResult>;
   refreshProfile: () => Promise<void>;
 };
@@ -120,6 +123,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         await supabase.auth.signOut();
+      },
+      async deleteAccount() {
+        const { error } = await supabase.rpc('delete_my_account');
+        if (error) {
+          // P0001 = our own message, written for players ("Please sign in again.").
+          if (error.code === 'P0001') return { error: error.message };
+          return { error: "Couldn't delete your account. Check your connection and try again." };
+        }
+        // The login is gone, so only clear this phone's session: asking the server to sign
+        // out a deleted account would fail. Stop this phone's daily reminder too.
+        await disableDailyReminder().catch(() => {});
+        await supabase.auth.signOut({ scope: 'local' });
+        return {};
       },
       async completeOnboarding(username, state) {
         const user = session?.user;
