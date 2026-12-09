@@ -3,6 +3,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { Colors, Spacing } from '@/constants/theme';
+import { Dots } from '@/components/ui/dots';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Pill } from '@/components/ui/pill';
+import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
 import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
 import { verifySnap, type Verdict } from '@/lib/verify';
 
@@ -143,17 +147,15 @@ export default function CameraScreen() {
     return (
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.permContainer}>
-          <ThemedView type="backgroundElement" style={styles.iconWrap}>
-            <Ionicons name="camera-outline" size={56} color={colors.tintText} />
-          </ThemedView>
-          <ThemedText type="subtitle" style={styles.center}>
-            Camera access needed
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            SNAPAROUND uses your camera to snap the challenge — camera only, no photo library.
-          </ThemedText>
-          <View style={styles.permButtons}>
-            <Button label="Allow camera" onPress={requestPermission} />
+          <View style={styles.permBody}>
+            <IconTile icon="camera" color={Palette.orange} size={80} style={styles.tiltedTile} />
+            <ThemedText type="title">Let SNAPAROUND use your camera</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              You snap today’s prompt with the camera. The app never opens your photo library.
+            </ThemedText>
+          </View>
+          <View style={styles.buttons}>
+            <Button label="Allow camera" icon="camera" onPress={requestPermission} />
             <Button label="Not now" variant="secondary" onPress={close} />
           </View>
         </SafeAreaView>
@@ -166,51 +168,67 @@ export default function CameraScreen() {
     const matched = verdict?.match ?? false;
     // Retakes are only allowed while the server says tries remain.
     const showRetake = Boolean(daily && !daily.locked);
+    // Teal means a match and red a miss, everywhere in the app.
+    const block = matched ? Palette.teal : Palette.red;
+    const ink = onBlock(block);
     return (
-      <ThemedView style={styles.fill}>
+      <View style={[styles.fill, { backgroundColor: block }]}>
+        <StatusBar style="light" />
         <SafeAreaView style={styles.resultContainer}>
-          <View
-            style={[
-              styles.verdictBadge,
-              { backgroundColor: matched ? colors.matchBackground : colors.missBackground },
-            ]}>
-            <Ionicons
-              name={matched ? 'checkmark-sharp' : 'close-sharp'}
-              size={72}
-              color={matched ? colors.match : colors.miss}
+          <View style={styles.resultBody}>
+            <Pill
+              label={matched ? 'It’s a match' : 'Not a match'}
+              icon={matched ? 'checkmark-circle' : 'close-circle'}
+              color={Palette.cream}
+              textColor={Palette.ink}
             />
+            {photoUri ? (
+              <View style={styles.polaroid}>
+                <Image source={{ uri: photoUri }} style={styles.polaroidPhoto} contentFit="cover" />
+                <Text style={styles.polaroidCaption} numberOfLines={1}>
+                  {prompt}
+                </Text>
+              </View>
+            ) : null}
+            <ThemedText type="title" style={{ color: ink }}>
+              {matched ? 'Nailed it!' : 'Not quite.'}
+            </ThemedText>
+            {verdict?.reason ? <ThemedText style={{ color: ink }}>{verdict.reason}</ThemedText> : null}
+
+            {daily ? (
+              daily.matched ? (
+                <Pill
+                  label={`${daily.currentStreak}-day streak`}
+                  icon="flame"
+                  color={colors.streak}
+                  textColor={colors.onStreak}
+                />
+              ) : daily.attemptsLeft > 0 ? (
+                <View style={styles.triesRow}>
+                  <Dots
+                    total={MAX_DAILY_ATTEMPTS}
+                    filled={daily.attemptsLeft}
+                    color={ink}
+                    label={`${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`}
+                  />
+                  <ThemedText type="smallBold" style={{ color: ink }} importantForAccessibility="no">
+                    {daily.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left today
+                  </ThemedText>
+                </View>
+              ) : (
+                <ThemedText type="smallBold" style={{ color: ink }}>
+                  That was your last try today. A new prompt lands tomorrow.
+                </ThemedText>
+              )
+            ) : null}
           </View>
-          <ThemedText type="title" style={styles.center}>
-            {matched ? 'Match!' : 'Not quite'}
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            Target: {prompt}
-          </ThemedText>
-          {verdict?.reason ? (
-            <ThemedText style={styles.center}>{verdict.reason}</ThemedText>
-          ) : null}
-          {verdict ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {Math.round(verdict.confidence * 100)}% confident
-            </ThemedText>
-          ) : null}
 
-          {daily ? (
-            <ThemedText type="smallBold" themeColor="tintText" style={styles.center}>
-              {daily.matched
-                ? `🔥 ${daily.currentStreak}-day streak!`
-                : daily.attemptsLeft > 0
-                  ? `${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`
-                  : 'Out of tries today — new challenge tomorrow'}
-            </ThemedText>
-          ) : null}
-
-          <View style={styles.resultButtons}>
-            {showRetake ? <Button label="Snap again" onPress={retake} /> : null}
-            <Button label="Done" variant="secondary" onPress={close} />
+          <View style={styles.buttons}>
+            {showRetake ? <Button label="Snap again" icon="camera" variant="cream" onPress={retake} /> : null}
+            <Button label="Done" variant={showRetake ? 'creamOutline' : 'cream'} onPress={close} />
           </View>
         </SafeAreaView>
-      </ThemedView>
+      </View>
     );
   }
 
@@ -218,28 +236,38 @@ export default function CameraScreen() {
   if ((stage === 'preview' || stage === 'verifying') && photoUri) {
     return (
       <View style={styles.fill}>
+        <StatusBar style="light" />
         <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <SafeAreaView style={styles.overlay}>
-          <View style={styles.banner}>
-            <Text style={styles.bannerLabel}>TARGET</Text>
-            <Text style={styles.bannerText}>{prompt}</Text>
-          </View>
-
-          <View style={styles.bottomPanel}>
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        <View style={styles.previewSpacer} />
+        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+          <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
             {stage === 'verifying' ? (
-              <View style={styles.verifyingRow}>
-                <ActivityIndicator color="#fff" />
-                <Text style={styles.verifyingText}>Checking your snap…</Text>
+              <View style={styles.verifying} accessibilityLiveRegion="polite">
+                <ActivityIndicator size="large" color={colors.tintText} />
+                <ThemedText type="subtitle">Checking your snap…</ThemedText>
+                <ThemedText themeColor="textSecondary">
+                  Looking for {prompt}. This takes a few seconds.
+                </ThemedText>
               </View>
             ) : (
-              <View style={styles.actionsGap}>
-                <Button label="Use this photo" onPress={submit} />
-                <Button label="Retake" variant="secondary" onPress={retake} />
-              </View>
+              <>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Is this
+                </ThemedText>
+                <ThemedText type="subtitle">{prompt}?</ThemedText>
+                {error ? (
+                  <ThemedText type="small" themeColor="miss" accessibilityRole="alert">
+                    {error}
+                  </ThemedText>
+                ) : null}
+                <View style={styles.buttons}>
+                  <Button label="Send it" icon="paper-plane" onPress={submit} />
+                  <Button label="Retake" variant="secondary" onPress={retake} />
+                </View>
+              </>
             )}
-          </View>
-        </SafeAreaView>
+          </SafeAreaView>
+        </View>
       </View>
     );
   }
@@ -247,17 +275,22 @@ export default function CameraScreen() {
   // --- Live camera --------------------------------------------------------
   return (
     <View style={styles.fill}>
+      <StatusBar style="light" />
       <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
       <SafeAreaView style={styles.overlay}>
-        <View style={styles.topRow}>
-          <Pressable onPress={close} hitSlop={12} style={styles.closeBtn}>
-            <Ionicons name="close" size={28} color="#fff" />
+        <View style={styles.topArea}>
+          <Pressable
+            onPress={close}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Close the camera"
+            style={styles.closeBtn}>
+            <Ionicons name="close" size={26} color={Palette.cream} />
           </Pressable>
-        </View>
-
-        <View style={styles.banner}>
-          <Text style={styles.bannerLabel}>FIND & SNAP</Text>
-          <Text style={styles.bannerText}>{prompt}</Text>
+          <View style={styles.promptCard}>
+            <Pill label="Find and snap" icon="search" color={Palette.ink} textColor={Palette.cream} />
+            <Text style={styles.promptText}>{prompt}</Text>
+          </View>
         </View>
 
         <View style={styles.shutterRow}>
@@ -265,8 +298,13 @@ export default function CameraScreen() {
           <Pressable
             onPress={takePhoto}
             disabled={capturing}
-            style={({ pressed }) => [styles.shutterOuter, { opacity: pressed || capturing ? 0.7 : 1 }]}>
-            {capturing ? <ActivityIndicator color="#fff" /> : <View style={styles.shutterInner} />}
+            accessibilityRole="button"
+            accessibilityLabel="Take the photo"
+            style={({ pressed }) => [
+              styles.shutterOuter,
+              { transform: [{ scale: pressed ? 0.94 : 1 }], opacity: capturing ? 0.7 : 1 },
+            ]}>
+            {capturing ? <ActivityIndicator color={Palette.ink} /> : <View style={styles.shutterInner} />}
           </Pressable>
         </View>
       </SafeAreaView>
@@ -277,52 +315,90 @@ export default function CameraScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  center: { textAlign: 'center' },
-  overlay: { flex: 1, justifyContent: 'space-between' },
-  topRow: { flexDirection: 'row', justifyContent: 'flex-end', padding: Spacing.three },
+  overlay: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing.four },
+  topArea: { gap: Spacing.three, paddingTop: Spacing.two },
   closeBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,28,62,0.55)',
   },
-  banner: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    marginHorizontal: Spacing.four,
-    borderRadius: Spacing.three,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+  promptCard: {
+    gap: Spacing.two,
+    padding: Spacing.three,
+    paddingBottom: Spacing.three + 2,
+    borderRadius: 24,
+    backgroundColor: Palette.cream,
+    transform: [{ rotate: '-1.5deg' }],
   },
-  bannerLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '700', letterSpacing: 1 },
-  bannerText: { color: '#fff', fontSize: 24, fontWeight: '700', textAlign: 'center' },
-  shutterRow: { alignItems: 'center', gap: Spacing.three, paddingBottom: Spacing.five },
+  promptText: {
+    fontFamily: DisplayFont.heavy,
+    fontSize: 30,
+    lineHeight: 33,
+    letterSpacing: -0.5,
+    color: Palette.ink,
+  },
+  shutterRow: { alignItems: 'center', gap: Spacing.three, paddingBottom: Spacing.four },
   shutterOuter: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    borderWidth: 4,
-    borderColor: '#fff',
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    borderWidth: 5,
+    borderColor: Palette.cream,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: 'rgba(239,226,218,0.25)',
   },
-  shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#fff' },
-  bottomPanel: { padding: Spacing.four, gap: Spacing.two, backgroundColor: 'rgba(0,0,0,0.35)' },
-  actionsGap: { gap: Spacing.two },
-  verifyingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
-  verifyingText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  // Over the camera feed the scrim is always dark, so use the dark theme's miss colour.
-  errorText: { color: Colors.dark.miss, textAlign: 'center', fontSize: 14, fontWeight: '600' },
-  // permission + result (themed) screens
-  permContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
-  permButtons: { width: '100%', gap: Spacing.two, marginTop: Spacing.two },
-  iconWrap: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },
-  resultContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
-  verdictBadge: { width: 128, height: 128, borderRadius: 64, alignItems: 'center', justifyContent: 'center' },
-  resultButtons: { width: '100%', gap: Spacing.two, marginTop: Spacing.three },
+  shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: Palette.orange },
+  // Over the camera feed, errors sit on a dark pill in the dark theme's miss colour.
+  errorText: {
+    color: Colors.dark.miss,
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '600',
+    backgroundColor: 'rgba(0,28,62,0.75)',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  previewSpacer: { flex: 1 },
+  sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32 },
+  sheetInner: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
+    paddingBottom: Spacing.three,
+    gap: Spacing.two,
+  },
+  verifying: { gap: Spacing.two, paddingVertical: Spacing.three, alignItems: 'flex-start' },
+  buttons: { gap: Spacing.two, marginTop: Spacing.two },
+  permContainer: { flex: 1, padding: Spacing.four, justifyContent: 'space-between' },
+  permBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
+  tiltedTile: { transform: [{ rotate: '-6deg' }] },
+  resultContainer: { flex: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
+  resultBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
+  polaroid: {
+    alignSelf: 'center',
+    padding: 10,
+    paddingBottom: Spacing.three,
+    gap: 10,
+    borderRadius: 20,
+    backgroundColor: Palette.paper,
+    transform: [{ rotate: '-4deg' }],
+    shadowColor: Palette.ink,
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
+  },
+  polaroidPhoto: { width: 200, height: 200, borderRadius: 12 },
+  polaroidCaption: {
+    fontFamily: DisplayFont.bold,
+    fontSize: 15,
+    color: Palette.ink,
+    maxWidth: 200,
+  },
+  triesRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

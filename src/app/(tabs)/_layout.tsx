@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, DisplayFont } from '@/constants/theme';
 
 export default function TabsLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
 
+  // The open tab gets a filled icon in the text colour; the rest are outlines.
   // Each tab icon gets back one of the two tint colours set below, which are hex strings.
   // React Native 0.88 types a colour as possibly a number too, which Ionicons won't take,
   // hence `color as string` on the icons.
@@ -15,8 +16,9 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.tintText,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarLabelStyle: { fontFamily: DisplayFont.bold, fontSize: 12 },
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.border,
@@ -26,8 +28,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Daily',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="today-outline" size={size} color={color as string} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'today' : 'today-outline'} size={size} color={color as string} />
           ),
         }}
       />
@@ -35,8 +37,8 @@ export default function TabsLayout() {
         name="arcade"
         options={{
           title: 'Arcade',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="game-controller-outline" size={size} color={color as string} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'game-controller' : 'game-controller-outline'} size={size} color={color as string} />
           ),
         }}
       />
@@ -44,8 +46,8 @@ export default function TabsLayout() {
         name="leaderboard"
         options={{
           title: 'Leaderboard',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trophy-outline" size={size} color={color as string} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'trophy' : 'trophy-outline'} size={size} color={color as string} />
           ),
         }}
       />
@@ -53,8 +55,8 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color as string} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color as string} />
           ),
         }}
       />

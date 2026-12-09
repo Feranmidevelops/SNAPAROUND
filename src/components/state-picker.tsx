@@ -29,7 +29,9 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        style={[styles.field, { backgroundColor: colors.backgroundElement }]}>
+        accessibilityRole="button"
+        accessibilityLabel={value ? `State: ${value}. Change it` : 'Choose your state'}
+        style={[styles.field, { backgroundColor: colors.backgroundElement, borderColor: colors.border }]}>
         <ThemedText themeColor={value ? 'text' : 'textSecondary'}>
           {value ?? 'Select your state'}
         </ThemedText>
@@ -83,9 +85,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderRadius: Spacing.three,
+    minHeight: 56,
+    paddingHorizontal: 18,
+    borderRadius: 18,
+    borderWidth: 2,
   },
   modal: {
     flex: 1,
@@ -98,8 +101,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
   },
   search: {
-    borderRadius: Spacing.three,
-    paddingHorizontal: Spacing.three,
+    minHeight: 52,
+    borderRadius: 18,
+    paddingHorizontal: 18,
     paddingVertical: Spacing.two,
     fontSize: 16,
     marginBottom: Spacing.two,
@@ -108,8 +112,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.two,
+    minHeight: 52,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 14,
   },
 });

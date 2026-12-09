@@ -1,10 +1,20 @@
+import {
+  BricolageGrotesque_700Bold,
+  BricolageGrotesque_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/bricolage-grotesque';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { initNotifications } from '@/lib/notifications';
+
+// Keep the splash screen up until the headline font has loaded, so nothing flashes in
+// the system font first.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { session, isOnboarded, isLoading } = useAuth();
@@ -77,6 +87,17 @@ export default function RootLayout() {
   useEffect(() => {
     initNotifications().catch(() => {});
   }, []);
+
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
+  });
+  const fontsSettled = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (fontsSettled) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsSettled]);
+  // If the font fails to load, carry on with the system font rather than a blank screen.
+  if (!fontsSettled) return null;
 
   return (
     <AuthProvider>

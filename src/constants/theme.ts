@@ -3,10 +3,10 @@
  * yellow #F8B31A, sage #8DB4AD, teal #026C80 and navy #064C72, on a cream page.
  *
  * Each colour has one job, so players can learn what it means:
- * - orange (tint) is the brand and the main button
+ * - orange (tint) is the brand: the big colour blocks and orange words
  * - yellow (streak) is only for streaks
  * - teal (match) means a snap matched; red (miss) means it didn't, and is never decoration
- * - navy and cream are the text and the page
+ * - navy and cream are the text and the page; deep navy "ink" is the main button
  *
  * Every text colour here reads at 4.5:1 or better on the backgrounds it's used on (WCAG AA).
  * The bright palette colours are too light to read as text on cream, which is why there
@@ -17,6 +17,48 @@
 import '@/global.css';
 
 import { Platform } from 'react-native';
+
+/**
+ * The palette's own colours, the same in light and dark mode. They fill the big full-bleed
+ * blocks at the top of each screen; put text on them with `onBlock`.
+ */
+export const Palette = {
+  red: '#E32A12',
+  orange: '#ED6335',
+  yellow: '#F8B31A',
+  sage: '#8DB4AD',
+  teal: '#026C80',
+  navy: '#064C72',
+  cream: '#EFE2DA',
+  paper: '#FBEEE5',
+  ink: '#001C3E',
+} as const;
+
+export type PaletteColor = (typeof Palette)[keyof typeof Palette];
+
+/**
+ * The text colour for a palette block: deep navy on the light ones (orange 5.2:1, yellow
+ * 9.3:1, sage 7.5:1, paper and cream 13:1+), cream on teal (4.8:1) and navy (7.3:1), and
+ * white on red (4.6:1).
+ */
+export function onBlock(block: string): string {
+  switch (block) {
+    case Palette.teal:
+    case Palette.navy:
+    case Palette.ink:
+      return Palette.cream;
+    case Palette.red:
+      return '#FFFFFF';
+    default:
+      return Palette.ink;
+  }
+}
+
+/** The display face for headlines and buttons, loaded in the root layout. */
+export const DisplayFont = {
+  heavy: 'BricolageGrotesque_800ExtraBold',
+  bold: 'BricolageGrotesque_700Bold',
+} as const;
 
 export const Colors = {
   light: {
@@ -36,6 +78,8 @@ export const Colors = {
     miss: '#B81D0A',
     missBackground: '#FFDBD2',
     warning: '#7A4F00',
+    button: '#001C3E',
+    onButton: '#EFE2DA',
   },
   dark: {
     text: '#EFE2DA',
@@ -54,6 +98,8 @@ export const Colors = {
     miss: '#FF7A63',
     missBackground: '#55263A',
     warning: '#F8B31A',
+    button: '#EFE2DA',
+    onButton: '#001C3E',
   },
 } as const;
 

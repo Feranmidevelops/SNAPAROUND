@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { ColorScreen } from '@/components/color-screen';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { Colors, Spacing } from '@/constants/theme';
+import { Pill } from '@/components/ui/pill';
+import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { getStateLeaderboard } from '@/lib/leaderboard';
 import {
@@ -19,25 +19,18 @@ import {
   type ReminderTime,
 } from '@/lib/notifications';
 
-function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <View style={styles.row}>
-      <ThemedText themeColor="textSecondary">{label}</ThemedText>
-      <ThemedText>
-        {value}
-        {hint ? <ThemedText themeColor="textSecondary"> {hint}</ThemedText> : null}
-      </ThemedText>
-    </View>
-  );
-}
-
 function sameTime(a: ReminderTime | null, b: ReminderTime | null) {
   if (!a || !b) return a === b;
   return a.hour === b.hour && a.minute === b.minute;
 }
 
+// Yellow is the streak colour, and the streak is the headline here.
+const BLOCK = Palette.yellow;
+const ON_BLOCK = onBlock(BLOCK);
+
 export default function ProfileScreen() {
   const { profile, session, signOut } = useAuth();
+  const router = useRouter();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
 
@@ -94,60 +87,103 @@ export default function ProfileScreen() {
     }
   };
 
-  const streakValue = streak ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'}` : '—';
-  const streakHint = streak && streak.longest > 0 ? `(best ${streak.longest})` : undefined;
-  const rankValue = rank ? `#${rank.rank}` : '—';
-  const rankHint = rank ? `of ${rank.total} in ${rank.state}` : undefined;
+  const initial = (profile?.username ?? '?').charAt(0).toUpperCase();
+  const current = streak?.current ?? 0;
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.avatar, { backgroundColor: colors.backgroundElement }]}>
-          <Ionicons name="person" size={44} color={colors.tintText} />
-        </View>
-        <ThemedText type="subtitle">{profile?.username ?? 'Your profile'}</ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <Row label="Username" value={profile?.username ?? '—'} />
-          <Row label="State" value={profile?.state ?? '—'} />
-          <Row label="Email" value={session?.user?.email ?? '—'} />
-          <Row label="Streak" value={streakValue} hint={streakHint} />
-          <Row label="Rank" value={rankValue} hint={rankHint} />
-        </ThemedView>
-
-        {/* Daily reminder */}
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <View style={styles.reminderHeader}>
-            <Ionicons name="notifications-outline" size={20} color={colors.tintText} />
-            <ThemedText type="smallBold">Daily reminder</ThemedText>
+    <ColorScreen
+      block={BLOCK}
+      hero={
+        <>
+          <View style={styles.idRow}>
+            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
+              <Text style={styles.avatarLetter}>{initial}</Text>
+            </View>
+            <View style={styles.idText}>
+              <ThemedText type="subtitle" style={{ color: ON_BLOCK }} numberOfLines={1}>
+                {profile?.username ?? 'Your profile'}
+              </ThemedText>
+              {profile?.state ? (
+                <Pill label={profile.state} icon="location" color={Palette.ink} textColor={Palette.cream} />
+              ) : null}
+            </View>
           </View>
-          <ThemedText type="small" themeColor="textSecondary">
-            {reminder ? `On · every day at ${formatReminderTime(reminder)}` : 'Off — pick a time to get nudged.'}
-          </ThemedText>
-          <View style={styles.chips}>
-            <Chip label="Off" active={!reminder} disabled={savingReminder} onPress={() => chooseReminder(null)} colors={colors} />
-            {REMINDER_PRESETS.map((t) => (
-              <Chip
-                key={`${t.hour}:${t.minute}`}
-                label={formatReminderTime(t)}
-                active={sameTime(reminder, t)}
-                disabled={savingReminder}
-                onPress={() => chooseReminder(t)}
-                colors={colors}
-              />
-            ))}
+
+          <View
+            style={styles.streakBlock}
+            accessible
+            accessibilityLabel={
+              streak ? `${current}-day streak. Best ${streak.longest}.` : 'Streak not loaded yet'
+            }>
+            <Text style={[styles.streakNumber, { color: ON_BLOCK }]}>{streak ? current : '–'}</Text>
+            <View>
+              <ThemedText type="smallBold" style={{ color: ON_BLOCK }}>
+                day streak
+              </ThemedText>
+              {streak && streak.longest > 0 ? (
+                <ThemedText type="small" style={{ color: ON_BLOCK }}>
+                  Best: {streak.longest} {streak.longest === 1 ? 'day' : 'days'}
+                </ThemedText>
+              ) : null}
+            </View>
           </View>
-          {reminderError ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {reminderError}
+        </>
+      }>
+      {rank ? (
+        <Pressable
+          onPress={() => router.navigate('/leaderboard')}
+          accessibilityRole="button"
+          accessibilityLabel={`Rank ${rank.rank} of ${rank.total} in ${rank.state}. Open the leaderboard`}
+          style={({ pressed }) => [styles.rankCard, { opacity: pressed ? 0.9 : 1 }]}>
+          <View style={styles.rankText}>
+            <Text style={styles.rankNumber}>#{rank.rank}</Text>
+            <ThemedText type="small" style={styles.onNavy}>
+              of {rank.total} {rank.total === 1 ? 'player' : 'players'} in {rank.state}
             </ThemedText>
-          ) : null}
-        </ThemedView>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color={Palette.cream} />
+        </Pressable>
+      ) : null}
 
-        <View style={styles.spacer} />
-        <Button label="Sign out" variant="secondary" onPress={signOut} />
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="notifications" size={20} color={colors.text} />
+          <ThemedText type="smallBold">Daily reminder</ThemedText>
+        </View>
+        <ThemedText type="small" themeColor="textSecondary">
+          {reminder
+            ? `We'll nudge you every day at ${formatReminderTime(reminder)}.`
+            : 'Off. Pick a time and we’ll nudge you to snap.'}
+        </ThemedText>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          <Chip label="Off" active={!reminder} disabled={savingReminder} onPress={() => chooseReminder(null)} colors={colors} />
+          {REMINDER_PRESETS.map((t) => (
+            <Chip
+              key={`${t.hour}:${t.minute}`}
+              label={formatReminderTime(t)}
+              active={sameTime(reminder, t)}
+              disabled={savingReminder}
+              onPress={() => chooseReminder(t)}
+              colors={colors}
+            />
+          ))}
+        </View>
+        {reminderError ? (
+          <ThemedText type="small" themeColor="miss">
+            {reminderError}
+          </ThemedText>
+        ) : null}
+      </View>
+
+      <View style={[styles.section, styles.accountRow]}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Signed in as
+        </ThemedText>
+        <ThemedText numberOfLines={1}>{session?.user?.email ?? '—'}</ThemedText>
+      </View>
+
+      <Button label="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />
+    </ColorScreen>
   );
 }
 
@@ -168,45 +204,57 @@ function Chip({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: active, disabled }}
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: active ? colors.tint : colors.backgroundSelected,
+          backgroundColor: active ? colors.button : 'transparent',
+          borderColor: active ? colors.button : colors.border,
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
       ]}>
-      <ThemedText type="small" style={{ color: active ? colors.onTint : colors.text, fontWeight: '600' }}>
-        {label}
-      </ThemedText>
+      <Text style={[styles.chipLabel, { color: active ? colors.onButton : colors.text }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1, padding: Spacing.four, alignItems: 'center', gap: Spacing.three },
+  idRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 72,
+    height: 72,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing.three,
+    backgroundColor: Palette.ink,
+    transform: [{ rotate: '-6deg' }],
   },
-  card: {
-    alignSelf: 'stretch',
-    borderRadius: Spacing.four,
+  avatarLetter: { fontFamily: DisplayFont.heavy, fontSize: 36, color: Palette.yellow },
+  idText: { flex: 1, gap: Spacing.two },
+  streakBlock: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three, marginTop: Spacing.two },
+  streakNumber: { fontFamily: DisplayFont.heavy, fontSize: 88, lineHeight: 88, letterSpacing: -3 },
+  rankCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     padding: Spacing.four,
-    gap: Spacing.three,
-    marginTop: Spacing.two,
+    borderRadius: 24,
+    backgroundColor: Palette.navy,
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  rankText: { gap: 2 },
+  rankNumber: { fontFamily: DisplayFont.heavy, fontSize: 34, lineHeight: 38, color: Palette.cream },
+  onNavy: { color: Palette.cream },
+  section: { gap: Spacing.two, paddingVertical: Spacing.two },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
+    borderRadius: 999,
+    borderWidth: 2,
   },
-  spacer: { flex: 1 },
+  chipLabel: { fontFamily: DisplayFont.bold, fontSize: 15 },
+  accountRow: { gap: 2 },
 });
