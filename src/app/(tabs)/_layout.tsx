@@ -12,11 +12,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.tint,
+        tabBarActiveTintColor: colors.tintText,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopColor: colors.backgroundElement,
+          borderTopColor: colors.border,
         },
       }}>
       <Tabs.Screen

@@ -99,7 +99,7 @@ export default function CameraScreen() {
   if (!permission) {
     return (
       <ThemedView style={styles.centerFill}>
-        <ActivityIndicator color={colors.tint} />
+        <ActivityIndicator color={colors.tintText} />
       </ThemedView>
     );
   }
@@ -109,7 +109,7 @@ export default function CameraScreen() {
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.permContainer}>
           <ThemedView type="backgroundElement" style={styles.iconWrap}>
-            <Ionicons name="camera-outline" size={56} color={colors.tint} />
+            <Ionicons name="camera-outline" size={56} color={colors.tintText} />
           </ThemedView>
           <ThemedText type="subtitle" style={styles.center}>
             Camera access needed
@@ -134,11 +134,15 @@ export default function CameraScreen() {
     return (
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.resultContainer}>
-          <View style={[styles.verdictBadge, { backgroundColor: matched ? '#DCFCE7' : '#FEE2E2' }]}>
+          <View
+            style={[
+              styles.verdictBadge,
+              { backgroundColor: matched ? colors.matchBackground : colors.missBackground },
+            ]}>
             <Ionicons
               name={matched ? 'checkmark-sharp' : 'close-sharp'}
               size={72}
-              color={matched ? '#16A34A' : '#DC2626'}
+              color={matched ? colors.match : colors.miss}
             />
           </View>
           <ThemedText type="title" style={styles.center}>
@@ -157,7 +161,7 @@ export default function CameraScreen() {
           ) : null}
 
           {daily ? (
-            <ThemedText type="smallBold" style={[styles.center, { color: colors.tint }]}>
+            <ThemedText type="smallBold" themeColor="tintText" style={styles.center}>
               {daily.matched
                 ? `🔥 ${daily.currentStreak}-day streak!`
                 : daily.attemptsLeft > 0
@@ -277,7 +281,8 @@ const styles = StyleSheet.create({
   actionsGap: { gap: Spacing.two },
   verifyingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
   verifyingText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  errorText: { color: '#FCA5A5', textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  // Over the camera feed the scrim is always dark, so use the dark theme's miss colour.
+  errorText: { color: Colors.dark.miss, textAlign: 'center', fontSize: 14, fontWeight: '600' },
   // permission + result (themed) screens
   permContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
   permButtons: { width: '100%', gap: Spacing.two, marginTop: Spacing.two },

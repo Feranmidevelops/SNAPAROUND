@@ -1,6 +1,17 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * The app's colours, built from the "Retro" palette: red #E9311A, orange #ED6335,
+ * yellow #F8B31A, sage #8DB4AD, teal #026C80 and navy #064C72, on a cream page.
+ *
+ * Each colour has one job, so players can learn what it means:
+ * - orange (tint) is the brand and the main button
+ * - yellow (streak) is only for streaks
+ * - teal (match) means a snap matched; red (miss) means it didn't, and is never decoration
+ * - navy and cream are the text and the page
+ *
+ * Every text colour here reads at 4.5:1 or better on the backgrounds it's used on (WCAG AA).
+ * The bright palette colours are too light to read as text on cream, which is why there
+ * are darker "ink" versions (tintText, miss) for words, and why labels on the orange and
+ * yellow fills are deep navy (onTint, onStreak) rather than white.
  */
 
 import '@/global.css';
@@ -9,20 +20,40 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    tint: '#FF6B35',
+    text: '#064C72',
+    textSecondary: '#49677C',
+    background: '#EFE2DA',
+    backgroundElement: '#FBEEE5',
+    backgroundSelected: '#D3EBE6',
+    border: '#CEC2BA',
+    tint: '#ED6335',
+    tintText: '#B33A0B',
+    onTint: '#001C3E',
+    streak: '#F8B31A',
+    onStreak: '#001C3E',
+    match: '#026C80',
+    matchBackground: '#D3EBE6',
+    miss: '#B81D0A',
+    missBackground: '#FFDBD2',
+    warning: '#7A4F00',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    tint: '#FF7A48',
+    text: '#EFE2DA',
+    textSecondary: '#8DB4AD',
+    background: '#002B4F',
+    backgroundElement: '#00395D',
+    backgroundSelected: '#0A4057',
+    border: '#064C72',
+    tint: '#ED6335',
+    tintText: '#FF8A5C',
+    onTint: '#001C3E',
+    streak: '#F8B31A',
+    onStreak: '#001C3E',
+    match: '#62B0C4',
+    matchBackground: '#0B4652',
+    miss: '#FF7A63',
+    missBackground: '#55263A',
+    warning: '#F8B31A',
   },
 } as const;
 

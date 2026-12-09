@@ -54,7 +54,7 @@ export default function DailyScreen() {
   if (state.phase === 'loading') {
     return (
       <ThemedView style={styles.centerFill}>
-        <ActivityIndicator color={colors.tint} />
+        <ActivityIndicator color={colors.tintText} />
       </ThemedView>
     );
   }
@@ -86,28 +86,41 @@ export default function DailyScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         {/* Streak badge */}
-        <ThemedView type="backgroundElement" style={styles.streakBadge}>
-          <ThemedText type="smallBold" style={{ color: colors.tint }}>
-            {status.currentStreak > 0 ? `🔥 ${status.currentStreak}-day streak` : 'Start your streak today'}
-          </ThemedText>
-        </ThemedView>
+        {status.currentStreak > 0 ? (
+          <View style={[styles.streakBadge, { backgroundColor: colors.streak }]}>
+            <ThemedText type="smallBold" style={{ color: colors.onStreak }}>
+              🔥 {status.currentStreak}-day streak
+            </ThemedText>
+          </View>
+        ) : (
+          <ThemedView type="backgroundElement" style={styles.streakBadge}>
+            <ThemedText type="smallBold" themeColor="tintText">
+              Start your streak today
+            </ThemedText>
+          </ThemedView>
+        )}
 
         <View style={styles.hero}>
           <ThemedText themeColor="textSecondary" style={styles.center}>
             Today’s snap · find and photograph
           </ThemedText>
-          <ThemedText type="title" style={[styles.center, { color: colors.tint }]}>
+          <ThemedText type="title" themeColor="tintText" style={styles.center}>
             {challenge.prompt}
           </ThemedText>
           {isColor ? (
-            <View style={[styles.swatch, { backgroundColor: challenge.target_color as string }]} />
+            <View
+              style={[
+                styles.swatch,
+                { backgroundColor: challenge.target_color as string, borderColor: colors.textSecondary },
+              ]}
+            />
           ) : null}
         </View>
 
         {/* Status + action */}
         {status.completed ? (
           <ThemedView type="backgroundElement" style={styles.statusCard}>
-            <Ionicons name="checkmark-circle" size={40} color="#16A34A" />
+            <Ionicons name="checkmark-circle" size={40} color={colors.match} />
             <ThemedText type="smallBold" style={styles.center}>
               Done for today!
             </ThemedText>
@@ -168,7 +181,6 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(128,128,128,0.4)',
   },
   statusCard: {
     alignSelf: 'stretch',

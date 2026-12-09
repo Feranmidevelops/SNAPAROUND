@@ -39,6 +39,7 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #7 | `fix/expire-missed-streaks` | Missed streaks show as 0 (`0006`) |
 | #8 | `fix/review-follow-ups` | Re-review fixes: profiles fixed after onboarding (`0007`), no practice mode, AI timeout |
 | #9 | `chore/new-supabase-project` | New backend: CLI config, new key variable, explicit table grants (`0008`), advisor fixes (`0009`) |
+| #10 | `feat/retro-palette` | Retro colour palette in `src/constants/theme.ts`, light and dark, every text colour AA |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
 `verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with
