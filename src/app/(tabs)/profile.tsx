@@ -148,7 +148,9 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Ionicons name="notifications" size={20} color={colors.text} />
-          <ThemedText type="smallBold">Daily reminder</ThemedText>
+          <ThemedText type="smallBold" accessibilityRole="header">
+            Daily reminder
+          </ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary">
           {reminder
@@ -205,7 +207,7 @@ function Chip({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityState={{ selected: active, disabled }}
+      accessibilityState={{ checked: active, disabled }}
       style={({ pressed }) => [
         styles.chip,
         {

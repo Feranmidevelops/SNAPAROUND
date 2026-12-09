@@ -143,7 +143,7 @@ function Header({ board, colors, topPad }: { board: StateLeaderboard; colors: Th
     <View>
       <View style={[styles.hero, { paddingTop: topPad }]}>
         <Pill label="State leaderboard" icon="trophy" color={Palette.cream} textColor={Palette.navy} />
-        <Text style={styles.stateName} numberOfLines={2} adjustsFontSizeToFit>
+        <Text style={styles.stateName} numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
           {board.state}
         </Text>
         <ThemedText type="small" style={styles.onNavy}>

@@ -13,6 +13,8 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 
   return (
     <Text
+      // Titles and subtitles name the screen or section, so screen readers can jump between them.
+      accessibilityRole={type === 'title' || type === 'subtitle' ? 'header' : undefined}
       style={[
         { color: theme[themeColor ?? 'text'] },
         type === 'default' && styles.default,

@@ -42,7 +42,11 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
         <SafeAreaView style={[styles.modal, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
             <ThemedText type="subtitle">Your state</ThemedText>
-            <Pressable onPress={() => setOpen(false)} hitSlop={12}>
+            <Pressable
+              onPress={() => setOpen(false)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close the list">
               <Ionicons name="close" size={26} color={colors.text} />
             </Pressable>
           </View>
@@ -67,6 +71,8 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
                     setQuery('');
                     setOpen(false);
                   }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                   style={[styles.row, selected && { backgroundColor: colors.backgroundSelected }]}>
                   <ThemedText>{item}</ThemedText>
                   {selected && <Ionicons name="checkmark" size={20} color={colors.tintText} />}
