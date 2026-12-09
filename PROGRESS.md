@@ -20,9 +20,8 @@ The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org,
 **New look:** the app uses the Retro palette (PR #10). Navy and cream are the text and page, orange is the brand, yellow is for streaks, teal means a match and red a miss, in light and dark. Each colour's job is described at the top of `src/constants/theme.ts`.
 
 ▶ **Next (needs you):**
-1. Paste the publishable key into `.env`.
-2. Pick the AI provider and set its key as a secret.
-3. Upgrade to Expo SDK 58 (store Expo Go only runs the latest SDK).
+1. Pick the AI provider and set its key as a secret.
+2. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code.
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
@@ -34,7 +33,7 @@ The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org,
 - [~] **Phase 6 — Polish & store beta**: **security pass done** — table and function privileges locked down, input validation, a per-player AI cap, database tests. ▶ Still to do: turn email confirmation back on · decide on an overall daily AI cap · device attestation (Play Integrity / App Attest) so only real camera shots count · EAS builds · TestFlight + Play internal.
 
 ## Tech stack
-- **App:** Expo (managed) SDK 57 · React Native 0.86 · React 19 · Expo Router · TypeScript — **SDK 58 upgrade pending** _(store Expo Go only ever runs the **latest** SDK, so we track 57 — keep both the project and the phone's Expo Go on the newest SDK; the earlier 56 pin was the cause of the "incompatible" error, not the fix)_
+- **App:** Expo (managed) SDK 58 · React Native 0.88 · React 19.3 · Expo Router · TypeScript _(store Expo Go only ever runs the **latest** SDK, so keep the project on the newest one)_
 - **Backend:** Supabase (Auth · Postgres · RLS · Edge Functions) — project `snaparound` (`mzfixpxayonyobewowmy`), rebuilt 2026-12-08 with migrations `0001`–`0009` and `verify-snap` deployed (see [supabase/README.md](supabase/README.md)).
 - **AI:** a vision model via the `verify-snap` Edge Function, key server-side only. Provider still to decide: `OPENAI_BASE_URL` + `OPENAI_MODEL` let any OpenAI-compatible provider be tried with secrets alone. Each player gets `AI_CALLS_PER_DAY` checks a day (default 10).
 

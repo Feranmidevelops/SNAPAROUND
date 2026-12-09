@@ -14,15 +14,15 @@ model** judges whether it matches, you build a **daily streak**, and you compete
 (Easy/Medium, points/lives) is planned but not yet built.
 
 ## Stack
-- **App:** Expo **SDK 57** (managed), React Native 0.86, React 19, Expo Router
+- **App:** Expo **SDK 58** (managed), React Native 0.88, React 19.3, Expo Router
   (file-based), TypeScript. Source under `src/` (routes in `src/app/`).
 - **Backend:** Supabase — Auth + Postgres (RLS on every table) + Edge Functions.
   Project `snaparound` (ref `mzfixpxayonyobewowmy`) in the owner's personal org, Central EU.
 - **AI:** a vision model (`gpt-4o-mini` by default; any OpenAI-compatible provider works via
   `OPENAI_BASE_URL`) through the `verify-snap` Edge Function.
   **The AI key lives only as a Supabase secret — never in the app bundle.**
-- ⚠️ Expo changed a lot in SDK 57 — check the versioned docs
-  (`https://docs.expo.dev/versions/v57.0.0/`) before writing code (enforced in `AGENTS.md`).
+- ⚠️ Expo changes a lot between SDKs — check the versioned docs
+  (`https://docs.expo.dev/versions/v58.0.0/`) before writing code.
 
 ## Where the work is
 The work is a stack of pull requests, each based on the one before; none is merged into
@@ -65,8 +65,6 @@ The new project already runs the top of this stack: migrations `0001`–`0009` a
 ## 🚧 Blockers
 1. **No AI provider yet.** Pick one and add billing; until then the AI never returns a real
    verdict, so the daily verdict→streak path stays unverified on a phone.
-2. **Expo SDK 58.** Store Expo Go only runs the latest SDK, so the app needs upgrading from
-   57 before it runs on a phone again.
 
 ## What's left
 **AI:**
