@@ -1,6 +1,6 @@
 # SNAPAROUND — Progress Tracker
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09_
 
 A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
@@ -21,12 +21,21 @@ The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org,
 
 **Bolder design (PR #13):** headlines in Bricolage Grotesque, a full-bleed palette block on every screen with a rounded sheet for the form or list, full-width pill buttons, and tilted "snap" cards. The Daily prompt is a poster-sized card in viewfinder corners that turns teal when you match and navy when you're out of tries. Checked on the Android emulator in light and dark mode; the signed-in screens were checked with sample data.
 
+**Accessibility (PRs #14 and #15):** a WCAG 2.1 AA audit of the redesign found 6 major and 9 minor issues, and all are fixed:
+- Fields have visible labels and outlines.
+- Screen readers announce errors, "Checking your snap" and the verdict.
+- Screen readers can jump between headings and skip decorative icons.
+- Every screen scrolls at 200% text size.
+- The app turns sideways.
+
+Checked on the Android emulator; not yet with VoiceOver or TalkBack.
+
 **First iPhone test fixes (PR #12):** the snap check now gives up after 45 seconds instead of spinning forever, the confirmation email opens the app instead of localhost, and signing in no longer flashes onboarding.
 
 ▶ **Next (needs you):**
 1. Pick the AI provider and set its key as a secret.
 2. In the Supabase dashboard, Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app.
-3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code.
+3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code. Also try it sideways and with VoiceOver on (Settings → Accessibility → VoiceOver).
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
