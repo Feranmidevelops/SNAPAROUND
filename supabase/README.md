@@ -77,11 +77,17 @@ and players are meant to call them:
 npx supabase db advisors --remote
 ```
 
-## 5. Turn off email confirmation (for now)
-So you can test sign-up instantly without checking email:
-- **Authentication → Sign In / Providers → Email** → turn **Confirm email** OFF → save.
+## 5. Email sign-up settings
+Every account gets its own daily allowance of paid AI checks, so accounts need a real email
+address and a password that's hard to guess:
+- **Authentication → Sign In / Providers → Email**: turn **Confirm email** ON, set
+  **Minimum password length** to 8, and save.
+- **Authentication → URL Configuration → Redirect URLs**: add `exp://**` and
+  `snaparound://**`, so the confirmation email opens the app (Expo Go, then the installed app).
 
-(We'll turn this back on before launch and add a proper confirmation flow.)
+After signing up, the app asks the player to open the link in the email, then sign in.
+`supabase/config.jsonc` uses the same settings for a local stack, where the emails land in
+Mailpit (http://127.0.0.1:54324).
 
 ## Done
 Now sign up in the app: you'll create an account, pick a username, and choose your state. That data lands in the `profiles` table, and a `user_progress` row is created automatically.

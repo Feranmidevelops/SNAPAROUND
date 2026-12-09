@@ -33,8 +33,8 @@ export default function SignUpScreen() {
       setError('Enter an email and a password.');
       return;
     }
-    if (password.length < 6) {
-      setError('Your password needs at least 6 characters.');
+    if (password.length < 8) {
+      setError('Your password needs at least 8 characters.');
       return;
     }
     setLoading(true);
@@ -102,7 +102,7 @@ export default function SignUpScreen() {
           <ThemedTextInput
             ref={passwordRef}
             label="Password"
-            hint="At least 6 characters."
+            hint="At least 8 characters."
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
