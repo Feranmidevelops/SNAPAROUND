@@ -26,7 +26,7 @@ export function PlaceholderScreen({ icon, title, subtitle, phase }: PlaceholderS
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ThemedView type="backgroundElement" style={styles.iconWrap}>
-          <Ionicons name={icon} size={56} color={tint} />
+          <Ionicons name={icon} size={56} color={tint} aria-hidden />
         </ThemedView>
         <ThemedText type="subtitle" style={styles.title}>
           {title}

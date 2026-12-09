@@ -159,6 +159,8 @@ export default function DailyScreen() {
                   {isColor ? (
                     <View
                       style={[styles.swatch, { backgroundColor: challenge.target_color as string }]}
+                      accessible
+                      accessibilityRole="image"
                       accessibilityLabel={`Colour to find: ${challenge.prompt.replace('something ', '')}`}
                     />
                   ) : null}
@@ -170,7 +172,8 @@ export default function DailyScreen() {
                     color={ink}
                     label={`${status.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left`}
                   />
-                  <ThemedText type="smallBold" style={{ color: ink }} importantForAccessibility="no">
+                  {/* The dots beside it already say this to screen readers. */}
+                  <ThemedText type="smallBold" style={{ color: ink }} aria-hidden>
                     {status.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left
                   </ThemedText>
                 </View>

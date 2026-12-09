@@ -18,7 +18,8 @@ type PillProps = {
 export function Pill({ label, color, textColor, icon, style }: PillProps) {
   return (
     <View style={[styles.pill, { backgroundColor: color }, style]}>
-      {icon ? <Ionicons name={icon} size={15} color={textColor} /> : null}
+      {/* Icons draw as font glyphs, which screen readers would stop on as blank text. */}
+      {icon ? <Ionicons name={icon} size={15} color={textColor} aria-hidden /> : null}
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
     </View>
   );

@@ -219,7 +219,8 @@ export default function CameraScreen() {
                     color={ink}
                     label={`${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`}
                   />
-                  <ThemedText type="smallBold" style={{ color: ink }} importantForAccessibility="no">
+                  {/* The dots beside it already say this to screen readers. */}
+                  <ThemedText type="smallBold" style={{ color: ink }} aria-hidden>
                     {daily.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left today
                   </ThemedText>
                 </View>

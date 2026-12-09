@@ -96,7 +96,7 @@ export default function ProfileScreen() {
       hero={
         <>
           <View style={styles.idRow}>
-            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
+            <View style={styles.avatar} aria-hidden>
               <Text style={styles.avatarLetter}>{initial}</Text>
             </View>
             <View style={styles.idText}>
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Ionicons name="notifications" size={20} color={colors.text} />
+          <Ionicons name="notifications" size={20} color={colors.text} aria-hidden />
           <ThemedText type="smallBold" accessibilityRole="header">
             Daily reminder
           </ThemedText>
