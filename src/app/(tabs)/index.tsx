@@ -100,6 +100,8 @@ export default function DailyScreen() {
   // the day's tries are used up.
   const block = status.completed ? Palette.teal : outOfTries ? Palette.navy : Palette.orange;
   const ink = onBlock(block);
+  // The two cards peeking out behind are whichever palette colours the front one isn't.
+  const [behindA, behindB] = [Palette.sage, Palette.navy, Palette.orange].filter((c) => c !== block);
 
   return (
     <Screen>
@@ -123,45 +125,44 @@ export default function DailyScreen() {
       </View>
 
       <View style={styles.cardArea}>
-        <View>
+        <View style={styles.fill}>
           {/* Two tilted cards peeking out behind, like a stack of snaps. */}
-          <View style={[styles.card, styles.behind, styles.behindLeft]} />
-          <View style={[styles.card, styles.behind, styles.behindRight]} />
+          <View style={[styles.card, styles.behind, styles.behindLeft, { backgroundColor: behindA }]} />
+          <View style={[styles.card, styles.behind, styles.behindRight, { backgroundColor: behindB }]} />
 
           <View style={[styles.card, { backgroundColor: block }]}>
             {status.completed ? (
               <>
                 <Pill label="Done for today" icon="checkmark-circle" color={Palette.cream} textColor={Palette.teal} />
-                <Text style={[styles.prompt, { color: ink }]}>Nailed it.</Text>
-                <ThemedText style={{ color: ink }}>
-                  You found {challenge.prompt}. A new prompt lands tomorrow, so keep the streak going.
-                </ThemedText>
+                <Viewfinder color={ink}>
+                  <Text style={[styles.prompt, { color: ink }]}>Nailed it.</Text>
+                  <ThemedText style={{ color: ink }}>
+                    You found {challenge.prompt}. A new prompt lands tomorrow, so keep the streak going.
+                  </ThemedText>
+                </Viewfinder>
               </>
             ) : outOfTries ? (
               <>
                 <Pill label="Out of tries" icon="time" color={Palette.cream} textColor={Palette.navy} />
-                <Text style={[styles.prompt, { color: ink }]}>So close.</Text>
-                <ThemedText style={{ color: ink }}>
-                  That was all {MAX_DAILY_ATTEMPTS} tries at {challenge.prompt}. A new prompt lands tomorrow.
-                </ThemedText>
+                <Viewfinder color={ink}>
+                  <Text style={[styles.prompt, { color: ink }]}>So close.</Text>
+                  <ThemedText style={{ color: ink }}>
+                    That was all {MAX_DAILY_ATTEMPTS} tries at {challenge.prompt}. A new prompt lands tomorrow.
+                  </ThemedText>
+                </Viewfinder>
               </>
             ) : (
               <>
-                <View style={styles.cardTop}>
-                  <Pill label="Find and snap" icon="search" color={Palette.ink} textColor={Palette.cream} />
-                  <Pill
-                    label={challenge.difficulty === 'medium' ? 'Medium' : 'Easy'}
-                    color={Palette.paper}
-                    textColor={Palette.ink}
-                  />
-                </View>
-                <Text style={[styles.prompt, { color: ink }]}>{challenge.prompt}</Text>
-                {isColor ? (
-                  <View
-                    style={[styles.swatch, { backgroundColor: challenge.target_color as string }]}
-                    accessibilityLabel={`Colour to find: ${challenge.prompt.replace('something ', '')}`}
-                  />
-                ) : null}
+                <Pill label="Find and snap" icon="search" color={Palette.ink} textColor={Palette.cream} />
+                <Viewfinder color={ink}>
+                  <Text style={[styles.prompt, { color: ink }]}>{challenge.prompt}</Text>
+                  {isColor ? (
+                    <View
+                      style={[styles.swatch, { backgroundColor: challenge.target_color as string }]}
+                      accessibilityLabel={`Colour to find: ${challenge.prompt.replace('something ', '')}`}
+                    />
+                  ) : null}
+                </Viewfinder>
                 <View style={styles.tries}>
                   <Dots
                     total={MAX_DAILY_ATTEMPTS}
@@ -194,6 +195,19 @@ export default function DailyScreen() {
   );
 }
 
+/** Camera-viewfinder corners around the card's middle, framing the prompt like a shot. */
+function Viewfinder({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <View style={styles.viewfinder}>
+      <View style={[styles.corner, styles.cornerTL, { borderColor: color }]} />
+      <View style={[styles.corner, styles.cornerTR, { borderColor: color }]} />
+      <View style={[styles.corner, styles.cornerBL, { borderColor: color }]} />
+      <View style={[styles.corner, styles.cornerBR, { borderColor: color }]} />
+      {children}
+    </View>
+  );
+}
+
 /** The page behind every state: page colour, top safe area, side margins. */
 function Screen({ children }: { children: ReactNode }) {
   return (
@@ -217,12 +231,13 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
   headerText: { flexShrink: 1, gap: 2 },
-  cardArea: { flex: 1, justifyContent: 'center', paddingVertical: Spacing.four },
+  cardArea: { flex: 1, paddingTop: Spacing.four, paddingBottom: Spacing.five },
   card: {
+    flex: 1,
     borderRadius: 32,
     padding: Spacing.four,
     gap: Spacing.three,
-    minHeight: 300,
+    minHeight: 320,
   },
   behind: {
     position: 'absolute',
@@ -232,20 +247,20 @@ const styles = StyleSheet.create({
     left: 0,
     minHeight: 0,
   },
-  behindLeft: {
-    backgroundColor: Palette.sage,
-    transform: [{ rotate: '-5deg' }, { translateX: -6 }, { translateY: 10 }],
-  },
-  behindRight: {
-    backgroundColor: Palette.yellow,
-    transform: [{ rotate: '4deg' }, { translateX: 8 }, { translateY: 4 }],
-  },
-  cardTop: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  // Small angles: the card is tall, so even a few degrees swing its corners a long way.
+  behindLeft: { transform: [{ rotate: '-2.5deg' }, { translateX: -4 }, { translateY: 10 }] },
+  behindRight: { transform: [{ rotate: '2deg' }, { translateX: 6 }, { translateY: 4 }] },
+  viewfinder: { flex: 1, justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
+  corner: { position: 'absolute', width: 30, height: 30 },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
   prompt: {
     fontFamily: DisplayFont.heavy,
-    fontSize: 44,
-    lineHeight: 46,
-    letterSpacing: -1,
+    fontSize: 50,
+    lineHeight: 52,
+    letterSpacing: -1.5,
   },
   swatch: {
     width: 64,
@@ -255,7 +270,6 @@ const styles = StyleSheet.create({
     borderColor: Palette.paper,
   },
   tries: {
-    marginTop: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
