@@ -41,6 +41,8 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #9 | `chore/new-supabase-project` | New backend: CLI config, new key variable, explicit table grants (`0008`), advisor fixes (`0009`) |
 | #10 | `feat/retro-palette` | Retro colour palette in `src/constants/theme.ts`, light and dark, every text colour AA |
 | #11 | `chore/expo-sdk-58` | Expo SDK 58 (React Native 0.88, React 19.3), so the store Expo Go runs it |
+| #12 | `fix/snap-hang-and-email-link` | Time limits on the snap check, confirmation link back into the app, no onboarding flash after sign-in |
+| #13 | `feat/bold-redesign` | Bolder look: Bricolage Grotesque headlines, full-bleed palette blocks, pill buttons, every screen rebuilt |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
 `verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with

@@ -19,9 +19,14 @@ The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org,
 
 **New look:** the app uses the Retro palette (PR #10). Navy and cream are the text and page, orange is the brand, yellow is for streaks, teal means a match and red a miss, in light and dark. Each colour's job is described at the top of `src/constants/theme.ts`.
 
+**Bolder design (PR #13):** headlines in Bricolage Grotesque, a full-bleed palette block on every screen with a rounded sheet for the form or list, full-width pill buttons, and tilted "snap" cards. The Daily prompt is a poster-sized card in viewfinder corners that turns teal when you match and navy when you're out of tries. Checked on the Android emulator in light and dark mode; the signed-in screens were checked with sample data.
+
+**First iPhone test fixes (PR #12):** the snap check now gives up after 45 seconds instead of spinning forever, the confirmation email opens the app instead of localhost, and signing in no longer flashes onboarding.
+
 ▶ **Next (needs you):**
 1. Pick the AI provider and set its key as a secret.
-2. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code.
+2. In the Supabase dashboard, Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app.
+3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code.
 
 ## Phase checklist
 - [x] **Phase 0 — Foundations**: Expo SDK 57 + TypeScript + Expo Router · dedicated git repo · 4-tab shell · typecheck clean · Android bundle verified. _(Device run pending an Expo Go update to the SDK 57 line.)_
