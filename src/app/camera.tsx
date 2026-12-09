@@ -11,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Colors, Spacing } from '@/constants/theme';
-import { MAX_DAILY_ATTEMPTS, submitDailyAttempt, type DailySubmitResult } from '@/lib/daily';
+import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
 import { verifySnap, type Difficulty, type Verdict } from '@/lib/verify';
 
 type Stage = 'camera' | 'preview' | 'verifying' | 'result';
@@ -19,10 +19,11 @@ type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 export default function CameraScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ prompt?: string; difficulty?: string; mode?: string }>();
-  const prompt = params.prompt?.trim() || 'something red';
-  const difficulty: Difficulty = params.difficulty === 'medium' ? 'medium' : 'easy';
-  // Daily mode records each verified snap against today's global challenge + streak.
+  // Daily mode: the server judges the photo against today's challenge and records the
+  // try + streak itself, so the prompt passed in here is only for display.
   const isDaily = params.mode === 'daily';
+  const requestedPrompt = params.prompt?.trim() || 'something red';
+  const difficulty: Difficulty = isDaily ? 'easy' : params.difficulty === 'medium' ? 'medium' : 'easy';
 
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
@@ -34,8 +35,10 @@ export default function CameraScreen() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
-  const [daily, setDaily] = useState<DailySubmitResult | null>(null);
-  const [dailyError, setDailyError] = useState<string | null>(null);
+  const [daily, setDaily] = useState<DailyResult | null>(null);
+  // What the photo was actually judged against (for the daily, the server's own prompt).
+  const [judgedPrompt, setJudgedPrompt] = useState<string | null>(null);
+  const prompt = judgedPrompt ?? requestedPrompt;
 
   const close = () => router.back();
 
@@ -63,7 +66,6 @@ export default function CameraScreen() {
     setVerdict(null);
     setError(null);
     setDaily(null);
-    setDailyError(null);
     setStage('camera');
   };
 
@@ -79,20 +81,19 @@ export default function CameraScreen() {
       const out = await rendered.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
       if (!out.base64) throw new Error('Could not read the image data.');
 
-      const res = await verifySnap({ base64: out.base64, prompt, difficulty });
+      const res = await verifySnap(
+        isDaily
+          ? { mode: 'daily', base64: out.base64 }
+          : { mode: 'practice', base64: out.base64, prompt: requestedPrompt, difficulty },
+      );
+      setDaily(res.daily);
       if (!res.ok) {
         setError(res.error);
         setStage('preview');
         return;
       }
       setVerdict(res.verdict);
-      if (isDaily) {
-        try {
-          setDaily(await submitDailyAttempt(res.verdict.match, res.verdict.confidence));
-        } catch {
-          setDailyError('Couldn’t record this attempt — check your connection, then reopen the Daily tab.');
-        }
-      }
+      if (res.prompt) setJudgedPrompt(res.prompt);
       setStage('result');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong verifying your snap.');
@@ -168,11 +169,6 @@ export default function CameraScreen() {
                 : daily.attemptsLeft > 0
                   ? `${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`
                   : 'Out of tries today — new challenge tomorrow'}
-            </ThemedText>
-          ) : null}
-          {isDaily && dailyError ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {dailyError}
             </ThemedText>
           ) : null}
 

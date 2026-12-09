@@ -1,45 +1,92 @@
 # Supabase Edge Functions
 
-## verify-snap (Phase 2)
+## verify-snap
 
-Runs the vision model server-side to judge whether a photo matches the day's
-challenge. The OpenAI key lives only here as a Supabase secret — it never ships
-in the app bundle.
+Runs the vision model server-side to judge whether a photo matches its target. The AI
+key lives only here as a Supabase secret — it never ships in the app bundle.
+
+For the daily challenge this function is also the referee: it counts the try, looks up
+today's prompt, judges the photo and records the result and streak itself. The app only
+sends the photo, so it can't report its own result.
 
 ### One-time deploy
 
-You need the [Supabase CLI](https://supabase.com/docs/guides/cli). Then, from the
+You need the [Supabase CLI](https://supabase.com/docs/guides/cli) and the database set up
+as described in `supabase/README.md` (all migrations, including `0005`). Then, from the
 project root:
 
 ```bash
 # 1. Log in (opens a browser) and link this repo to your project
 supabase login
-supabase link --project-ref juvwmbjtspzffdzarxvo
+supabase link --project-ref YOUR-PROJECT-REF
 
 # 2. Add your OpenAI key as a secret (get one at platform.openai.com/api-keys).
-#    Optional: pin/override the model (defaults to gpt-4o-mini).
 supabase secrets set OPENAI_API_KEY=sk-your-key-here
-# supabase secrets set OPENAI_MODEL=gpt-4o-mini
 
 # 3. Deploy the function
 supabase functions deploy verify-snap
 ```
 
-That's it — the app calls it automatically via `supabase.functions.invoke('verify-snap', ...)`
-whenever you tap **Use this photo** on the camera screen.
+That's it — the app calls it with `supabase.functions.invoke('verify-snap', ...)` whenever
+you tap **Use this photo** on the camera screen.
 
 > Prefer no CLI? You can also create the function and set the secret from the
 > Supabase dashboard (**Edge Functions**), pasting `verify-snap/index.ts`.
 
+### Settings
+
+| Secret | Default | What it does |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | required | Key for the vision model. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Any vision-capable chat model. |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible Chat Completions endpoint, so another provider can be tried with secrets alone. |
+| `AI_CALLS_PER_DAY` | `30` | Photo checks each player gets per day (Lagos time), daily and practice together. |
+
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to every Edge Function
+automatically — don't set them yourself. The service role key never leaves the server; the
+function uses it to check the player's login and to call the server-only database functions.
+
 ### What it does
-- Input: `{ image_base64, prompt, difficulty }`
-- Calls OpenAI vision (Chat Completions) with a strict-JSON verifier prompt
-- Applies the confidence gate in code — **Easy ≥ 60%**, **Medium ≥ 80%**
-- Returns: `{ match: boolean, confidence: number, reason: string }`
+
+Every request must be a `POST` from a signed-in player (`Authorization: Bearer <user token>`).
+The function checks the token itself, so the app's public key alone is not enough. The photo
+must be a JPEG, sent as base64 in `image_base64`, up to about 1.5 MB.
+
+**Daily snap** — `{ mode: "daily", image_base64 }`
+1. `begin_daily_attempt` counts the try and returns today's prompt. This is saved before
+   the AI call, so firing requests in parallel can't get round the 3-tries-a-day cap.
+2. `use_ai_call` takes one call from the player's daily allowance.
+3. The photo is judged against the server's prompt at Easy (≥ 60% confidence).
+4. `finish_daily_attempt` records the verdict and moves the streak on.
+
+If the AI call fails or the allowance is used up, `refund_daily_attempt` hands the try back.
+
+Returns `{ match, confidence, reason, prompt, difficulty, daily }`, where `daily` is the
+player's standing after this try: `{ matched, locked, completed, attempts_used,
+attempts_left, current_streak, longest_streak }`.
+
+**Practice snap** — `{ mode: "practice", image_base64, prompt, difficulty }`
+
+The app picks the target (letters, numbers and simple punctuation, up to 60 characters) and
+the difficulty: **Easy ≥ 60%**, **Medium ≥ 80%**. Nothing is recorded. Returns
+`{ match, confidence, reason, prompt, difficulty }`.
+
+**Errors** come back as `{ error }` with a status code:
+
+| Status | When |
+| --- | --- |
+| 400 | Bad request: not JSON, not a JPEG, bad target, or no profile yet |
+| 401 | Not signed in |
+| 405 | Not a `POST` |
+| 409 | Daily already won or out of tries (also includes `daily`) |
+| 413 | Photo too large |
+| 429 | Daily allowance of photo checks used up |
+| 502 | The vision model failed or sent back something unreadable |
 
 ### Notes
-- JWT verification stays on (the default). The app calls it while signed in, so
-  the request carries a valid user token.
-- Cost control: images are resized to ~1024px and sent at `detail: "low"`, so each
-  check is a fraction of a cent. Add per-user rate limiting in Phase 6.
-- Swap models anytime with `supabase secrets set OPENAI_MODEL=...` — no code change.
+- No CORS headers on purpose: the mobile app doesn't need them, and leaving them off means
+  web pages can't call this function from a visitor's browser.
+- The target is sent to the model as a JSON string, and the model is told to treat it as a
+  description only and to ignore writing in the photo that tries to steer its answer.
+- Cost control: images are resized to ~1024px and sent at `detail: "low"`, so each check is
+  a fraction of a cent, and `AI_CALLS_PER_DAY` caps each player.
