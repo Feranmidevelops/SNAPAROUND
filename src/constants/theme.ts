@@ -151,4 +151,8 @@ export const Spacing = {
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+/**
+ * The widest a screen's column of content gets. Phones turned sideways and tablets have room
+ * to spare, and full-width buttons and cards stretched across it are hard to read.
+ */
+export const MaxContentWidth = 600;

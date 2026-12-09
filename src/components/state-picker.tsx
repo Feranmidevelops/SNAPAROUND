@@ -38,7 +38,12 @@ export function StatePicker({ value, onChange }: StatePickerProps) {
         <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
       </Pressable>
 
-      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        animationType="slide"
+        // iOS keeps a Modal upright unless it is told it may turn with the phone.
+        supportedOrientations={['portrait', 'landscape']}
+        onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={[styles.modal, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
             <ThemedText type="subtitle">Your state</ThemedText>

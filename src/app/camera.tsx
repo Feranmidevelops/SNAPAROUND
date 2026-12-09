@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Dots } from '@/components/ui/dots';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, MaxContentWidth, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAnnouncedError } from '@/hooks/use-announced-error';
 import { announce } from '@/lib/announce';
 import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
@@ -260,7 +260,7 @@ export default function CameraScreen() {
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           {/* With large text the sheet can be taller than the screen, so it scrolls. */}
           <ScrollView style={styles.sheetScroll} bounces={false}>
-            <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
+            <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.sheetInner}>
               {stage === 'verifying' ? (
                 <View style={styles.verifying}>
                   <ActivityIndicator size="large" color={colors.tintText} />
@@ -336,7 +336,14 @@ export default function CameraScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  overlay: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing.four },
+  overlay: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.four,
+  },
   topArea: { gap: Spacing.three, paddingTop: Spacing.two },
   closeBtn: {
     width: 44,
@@ -390,6 +397,9 @@ const styles = StyleSheet.create({
   sheet: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32 },
   sheetScroll: { flexGrow: 0 },
   sheetInner: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
     paddingBottom: Spacing.three,
@@ -397,10 +407,24 @@ const styles = StyleSheet.create({
   },
   verifying: { gap: Spacing.two, paddingVertical: Spacing.three, alignItems: 'flex-start' },
   buttons: { gap: Spacing.two, marginTop: Spacing.two },
-  permContainer: { flexGrow: 1, padding: Spacing.four, justifyContent: 'space-between' },
+  permContainer: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    justifyContent: 'space-between',
+  },
   permBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   tiltedTile: { transform: [{ rotate: '-6deg' }] },
-  resultContainer: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
+  resultContainer: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+  },
   resultBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   polaroid: {
     alignSelf: 'center',

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dots } from '@/components/ui/dots';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, DisplayMaxScale, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, DisplayMaxScale, MaxContentWidth, onBlock, Palette, Spacing } from '@/constants/theme';
 import { getDaily, MAX_DAILY_ATTEMPTS, type Daily } from '@/lib/daily';
 
 type State =
@@ -219,7 +219,7 @@ function Screen({ children }: { children: ReactNode }) {
   return (
     <ThemedView style={styles.fill}>
       <StatusBar style="auto" />
-      <SafeAreaView edges={['top']} style={styles.fill}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
@@ -230,7 +230,13 @@ function Screen({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: Spacing.four },
+  scrollContent: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',
