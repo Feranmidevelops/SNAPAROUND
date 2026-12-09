@@ -45,9 +45,10 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #13 | `feat/bold-redesign` | Bolder look: Bricolage Grotesque headlines, full-bleed palette blocks, pill buttons, every screen rebuilt |
 | #14 | `fix/accessibility-majors` | Accessibility audit, major fixes: visible field outlines and labels, spoken errors and verdicts, two contrast failures |
 | #15 | `fix/accessibility-minors` | Accessibility audit, minor fixes: headings, hidden icons, scrolling at large text sizes, the app turns sideways |
+| #16 | `fix/security-hardening` | Security review follow-ups: old migrations refuse to re-run, keys kept out of `verify-snap`'s log, 8-character passwords and confirmed emails |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
-`verify-snap` is deployed from `chore/new-supabase-project`. Apply new migrations with
+`verify-snap` is deployed from `fix/security-hardening` (#16). Apply new migrations with
 `npx supabase db push --remote` (see `supabase/README.md`).
 
 ## What works today
@@ -91,8 +92,8 @@ The new project already runs the top of this stack: migrations `0001`–`0009` a
 - **Notifications** only run in a **dev build** (they crash Expo Go on Android — handled via
   a lazy-require guard in `src/lib/notifications.ts`).
 - **Phase 6** — RLS audit, input validation and rate limiting are done (security pass).
-  Before launch: turn email confirmation back on (sign-ups are free accounts with their own
-  AI allowance), decide on an overall daily AI cap, and add device attestation (Play
+  Before launch: turn email confirmation on in the dashboard (sign-ups are free accounts with
+  their own AI allowance; the app and `supabase/config.jsonc` already expect it), decide on an overall daily AI cap, and add device attestation (Play
   Integrity / App Attest), since the server can't tell a camera shot from any JPEG. EAS
   builds, TestFlight + Play internal: not started.
 
@@ -115,8 +116,10 @@ and anything that changes game state belongs in a server-only function, not a ta
 ## Gotchas
 - **Emulator camera is a blank virtual scene** — real AI-verdict testing needs a **physical
   phone** (Expo Go works for camera + verify; only notifications need a dev build).
-- **Re-running an old migration** undoes the later ones (e.g. `0002` brings back the old
-  `submit_daily`), so re-run every file after it too.
+- **Old migrations refuse to run again** once a later one is applied: re-running `0002`, say,
+  would bring back the old `submit_daily` that let players claim wins. Each file checks
+  `supabase_migrations.schema_migrations` first, so this only protects projects set up with
+  the CLI. Apply new migrations with `npx supabase db push --remote`.
 - **Midnight edge case:** if two tries straddle Lagos midnight and finish out of order (only
   possible from two devices at once), the streak can drop to 1. It only hurts that player.
 - **Keeping it accessible:**

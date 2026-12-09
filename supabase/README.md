@@ -43,8 +43,10 @@ which migrations it has applied, so later `db push --remote` runs only add the n
 
 **Or by hand.** In Supabase: **SQL Editor → New query**, then run every file in
 `supabase/migrations/` **in number order** (`0001`, `0002`, …): open it, copy the whole file,
-paste it in, and click **Run**. Each file is safe to re-run, but later files tighten what
-earlier ones set up, so if you re-run an earlier file, re-run every file after it too.
+paste it in, and click **Run**. Run each file once: later files tighten what earlier ones
+set up, so running an earlier file again would undo their fixes. On a project set up with the
+CLI, each file checks which migrations are applied and stops with an error if a later one is
+already in.
 
 Afterwards you should have the `profiles`, `user_progress`, `challenge_pool`,
    `daily_challenges`, `daily_submissions` and `ai_usage` tables, all with Row Level
@@ -75,11 +77,17 @@ and players are meant to call them:
 npx supabase db advisors --remote
 ```
 
-## 5. Turn off email confirmation (for now)
-So you can test sign-up instantly without checking email:
-- **Authentication → Sign In / Providers → Email** → turn **Confirm email** OFF → save.
+## 5. Email sign-up settings
+Every account gets its own daily allowance of paid AI checks, so accounts need a real email
+address and a password that's hard to guess:
+- **Authentication → Sign In / Providers → Email**: turn **Confirm email** ON, set
+  **Minimum password length** to 8, and save.
+- **Authentication → URL Configuration → Redirect URLs**: add `exp://**` and
+  `snaparound://**`, so the confirmation email opens the app (Expo Go, then the installed app).
 
-(We'll turn this back on before launch and add a proper confirmation flow.)
+After signing up, the app asks the player to open the link in the email, then sign in.
+`supabase/config.jsonc` uses the same settings for a local stack, where the emails land in
+Mailpit (http://127.0.0.1:54324).
 
 ## Done
 Now sign up in the app: you'll create an account, pick a username, and choose your state. That data lands in the `profiles` table, and a `user_progress` row is created automatically.

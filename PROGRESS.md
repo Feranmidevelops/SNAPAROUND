@@ -34,7 +34,7 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 
 ▶ **Next (needs you):**
 1. Pick the AI provider and set its key as a secret.
-2. In the Supabase dashboard, Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app.
+2. In the Supabase dashboard: Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app. Then Authentication → Sign In / Providers → Email, turn **Confirm email** on and set the minimum password length to 8 (see `supabase/README.md`, step 5).
 3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code. Also try it sideways and with VoiceOver on (Settings → Accessibility → VoiceOver).
 
 ## Phase checklist
@@ -44,7 +44,7 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 - [x] **Phase 3 — Daily challenge + streaks**: global daily item (same for everyone, rolls over at Africa/Lagos midnight) · 3-attempt/day cap + streak logic, all server-side (since the security pass, recorded only by `verify-snap` through server-only functions, and a missed day ends the streak straight away) · optional local daily reminder (expo-notifications; degrades gracefully in Expo Go). Migration `0002` applied to Supabase; `get_daily` verified live on the emulator.
 - [ ] **Phase 4 — Arcade (Easy + Medium)**: scoring · hearts · unlocks · weekly lock. Targets must be picked on the server (see `supabase/functions/README.md`).
 - [~] **Phase 5 — Leaderboard + Profile**: **per-state streak ranking live** — `get_state_leaderboard` RPC (SECURITY DEFINER, exposes only username + streaks) + Leaderboard screen (your-rank card, medals, "you" highlight) + **rank surfaced on the Profile tab** (`#N of M in <state>`), all **verified on the emulator** (migration `0003` applied). ▶ Still to do: weekly/monthly winner announcements.
-- [~] **Phase 6 — Polish & store beta**: **security pass done** — table and function privileges locked down, input validation, a per-player AI cap, database tests. ▶ Still to do: turn email confirmation back on · decide on an overall daily AI cap · device attestation (Play Integrity / App Attest) so only real camera shots count · EAS builds · TestFlight + Play internal.
+- [~] **Phase 6 — Polish & store beta**: **security pass done** — table and function privileges locked down, input validation, a per-player AI cap, database tests. ▶ Still to do: turn email confirmation on in the dashboard (the app and local config are ready) · decide on an overall daily AI cap · device attestation (Play Integrity / App Attest) so only real camera shots count · EAS builds · TestFlight + Play internal.
 
 ## Tech stack
 - **App:** Expo (managed) SDK 58 · React Native 0.88 · React 19.3 · Expo Router · TypeScript _(store Expo Go only ever runs the **latest** SDK, so keep the project on the newest one)_

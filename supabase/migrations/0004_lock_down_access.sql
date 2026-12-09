@@ -1,6 +1,7 @@
 -- SNAPAROUND - Security pass: lock down direct database access
 -- Apply after 0001-0003 by pasting this whole file into the Supabase SQL editor.
--- Safe to re-run.
+-- It stops if a later
+-- migration is already applied.
 --
 -- The first versions trusted the app too much: a signed-in player could write their own
 -- streak, reset their daily attempts, and read data that should stay on the server.
@@ -9,6 +10,20 @@
 -- Supabase grants every table to the anon and authenticated roles by default, and RLS
 -- only filters rows, so each table below also has its write privileges revoked outright.
 -- Tests: supabase/tests/database/01_access_lockdown.test.sql
+
+-- Running this file again after a later migration would undo that migration's fixes (for
+-- example, bring back a function players could cheat with), so it stops if one is applied.
+-- Apply new migrations with `npx supabase db push --remote`, which runs each file once.
+do $guard$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    if exists (select 1 from supabase_migrations.schema_migrations where version > '0004') then
+      raise exception 'Migration 0004 is already followed by later migrations; running it again would undo their fixes.'
+        using hint = 'Apply new migrations with: npx supabase db push --remote';
+    end if;
+  end if;
+end
+$guard$;
 
 -- 1. user_progress: a player can read their own row but never write it.
 --    The profile trigger creates the row and the game functions update it.

@@ -97,6 +97,17 @@ function json(body: unknown, status = 200): Response {
 const MAX_PHOTO_BASE64_CHARS = 2_000_000; // about 1.5 MB of JPEG
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 
+/**
+ * Take API keys out of a provider's error text before it goes in the logs. A wrong key comes
+ * back as "Incorrect API key provided: sk-proj-****abcd", and other providers may echo more.
+ */
+function hideKeys(text: string): string {
+  let out = OPENAI_API_KEY ? text.split(OPENAI_API_KEY).join("[key]") : text;
+  // sk-…, sk-proj-…, sk-or-v1-…, gsk_…, rk-… and the like, masked or not.
+  out = out.replace(/\b(?:sk|gsk|rk|pk)[-_][\w*-]{4,}/g, "[key]");
+  return out;
+}
+
 const SYSTEM_PROMPT = [
   "You are a strict but fair visual verifier for a photo game.",
   "You are given a target description and a player's photo.",
@@ -164,7 +175,7 @@ async function judge(imageBase64: string, target: string): Promise<Judgement> {
 
   if (!aiResp.ok) {
     const detail = await aiResp.text().catch(() => "");
-    console.error("OpenAI error", aiResp.status, detail.slice(0, 500));
+    console.error("OpenAI error", aiResp.status, hideKeys(detail).slice(0, 500));
     return { ok: false, error: `Vision model error (${aiResp.status}).`, handBack: true };
   }
 

@@ -2,6 +2,20 @@
 -- Apply by pasting this whole file into the Supabase dashboard SQL editor
 -- (see supabase/README.md for step-by-step instructions).
 
+-- Running this file again after a later migration would undo that migration's fixes (for
+-- example, bring back a function players could cheat with), so it stops if one is applied.
+-- Apply new migrations with `npx supabase db push --remote`, which runs each file once.
+do $guard$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    if exists (select 1 from supabase_migrations.schema_migrations where version > '0001') then
+      raise exception 'Migration 0001 is already followed by later migrations; running it again would undo their fixes.'
+        using hint = 'Apply new migrations with: npx supabase db push --remote';
+    end if;
+  end if;
+end
+$guard$;
+
 -- 1. profiles: one row per user (username + Nigerian state)
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
