@@ -1,15 +1,19 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ColorScreen } from '@/components/color-screen';
+import { SnapStack } from '@/components/snap-stack';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { IconTile } from '@/components/ui/icon-tile';
 import { ThemedTextInput } from '@/components/ui/text-input';
-import { Spacing } from '@/constants/theme';
+import { DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { isSupabaseConfigured } from '@/lib/supabase';
+
+const BLOCK = Palette.orange;
+const ON_BLOCK = onBlock(BLOCK);
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -17,6 +21,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const onSubmit = async () => {
     setError(null);
@@ -32,73 +37,84 @@ export default function SignInScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.form}>
-          <ThemedText type="title" style={styles.title}>
-            SNAPAROUND
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-            Welcome back — sign in to keep your streak going.
-          </ThemedText>
-
-          {!isSupabaseConfigured && (
-            <ThemedText type="small" themeColor="warning">
-              ⚠️ Backend not configured yet. Add your Supabase keys to .env (see
-              supabase/README.md).
-            </ThemedText>
-          )}
-
-          <ThemedTextInput
-            placeholder="Email"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <ThemedTextInput
-            placeholder="Password"
-            secureTextEntry
-            autoComplete="current-password"
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          {error && (
-            <ThemedText type="small" themeColor="miss">
-              {error}
-            </ThemedText>
-          )}
-
-          <Button label="Sign in" onPress={onSubmit} loading={loading} />
-
-          <View style={styles.footerRow}>
-            <ThemedText type="small" themeColor="textSecondary">
-              New here?{' '}
-            </ThemedText>
-            <Link href="/sign-up" replace asChild>
-              <Pressable>
-                <ThemedText type="small" themeColor="tintText" style={styles.link}>
-                  Create an account
-                </ThemedText>
-              </Pressable>
-            </Link>
+    <ColorScreen
+      block={BLOCK}
+      hero={
+        <>
+          <View style={styles.brandRow}>
+            <IconTile icon="aperture" size={40} />
+            <Text style={[styles.wordmark, { color: ON_BLOCK }]}>SNAPAROUND</Text>
           </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ThemedView>
+          <SnapStack />
+          <ThemedText type="title" style={{ color: ON_BLOCK }}>
+            Find it. Snap it.{'\n'}Keep the streak.
+          </ThemedText>
+        </>
+      }>
+      <ThemedText type="subtitle">Sign in</ThemedText>
+
+      {!isSupabaseConfigured && (
+        <ThemedText type="small" themeColor="warning">
+          The app can't reach its server yet. Add the Supabase keys to .env (see
+          supabase/README.md).
+        </ThemedText>
+      )}
+
+      <ThemedTextInput
+        placeholder="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        value={email}
+        onChangeText={setEmail}
+      />
+      <ThemedTextInput
+        ref={passwordRef}
+        placeholder="Password"
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={onSubmit}
+        value={password}
+        onChangeText={setPassword}
+      />
+
+      {error && (
+        <ThemedText type="small" themeColor="miss" accessibilityRole="alert">
+          {error}
+        </ThemedText>
+      )}
+
+      <Button label="Sign in" onPress={onSubmit} loading={loading} />
+
+      <View style={styles.footerRow}>
+        <ThemedText type="small" themeColor="textSecondary">
+          New here?
+        </ThemedText>
+        <Link href="/sign-up" replace asChild>
+          <Pressable hitSlop={12} style={styles.footerLink}>
+            <ThemedText type="smallBold" themeColor="tintText">
+              Create an account
+            </ThemedText>
+          </Pressable>
+        </Link>
+      </View>
+    </ColorScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1, justifyContent: 'center' },
-  form: { padding: Spacing.four, gap: Spacing.three },
-  title: { textAlign: 'center' },
-  subtitle: { textAlign: 'center', marginBottom: Spacing.two },
-  footerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: Spacing.two },
-  link: { fontWeight: '700' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  wordmark: { fontFamily: DisplayFont.heavy, fontSize: 20, letterSpacing: 0.5 },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  footerLink: { minHeight: 44, justifyContent: 'center' },
 });
