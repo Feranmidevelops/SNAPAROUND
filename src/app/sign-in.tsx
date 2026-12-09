@@ -10,6 +10,7 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { ThemedTextInput } from '@/components/ui/text-input';
 import { DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 const BLOCK = Palette.orange;
@@ -19,7 +20,7 @@ export default function SignInScreen() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedError();
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -61,7 +62,8 @@ export default function SignInScreen() {
       )}
 
       <ThemedTextInput
-        placeholder="Email"
+        label="Email"
+        placeholder="you@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
@@ -73,7 +75,7 @@ export default function SignInScreen() {
       />
       <ThemedTextInput
         ref={passwordRef}
-        placeholder="Password"
+        label="Password"
         secureTextEntry
         autoComplete="current-password"
         textContentType="password"

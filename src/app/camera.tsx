@@ -15,6 +15,8 @@ import { Dots } from '@/components/ui/dots';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Pill } from '@/components/ui/pill';
 import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { useAnnouncedError } from '@/hooks/use-announced-error';
+import { announce } from '@/lib/announce';
 import { MAX_DAILY_ATTEMPTS, type DailyResult } from '@/lib/daily';
 import { verifySnap, type Verdict } from '@/lib/verify';
 
@@ -22,6 +24,10 @@ type Stage = 'camera' | 'preview' | 'verifying' | 'result';
 
 // Shrinking a photo takes well under a second; if it hasn't finished in this long it never will.
 const PREPARE_TIMEOUT_MS = 20_000;
+
+// What a screen reader says when the verdict lands, before the AI's reason.
+const MATCH_HEADLINE = 'It’s a match. Nailed it!';
+const MISS_HEADLINE = 'Not a match.';
 
 /** Reject with `message` if `promise` hasn't settled within `ms`. */
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
@@ -60,7 +66,7 @@ export default function CameraScreen() {
   const [stage, setStage] = useState<Stage>('camera');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedError();
   const [capturing, setCapturing] = useState(false);
   const [daily, setDaily] = useState<DailyResult | null>(null);
   // What the photo was actually judged against (the server's own prompt).
@@ -100,6 +106,7 @@ export default function CameraScreen() {
     if (!photoUri) return;
     setError(null);
     setStage('verifying');
+    announce('Checking your snap. This takes a few seconds.');
     try {
       const started = Date.now();
       logStep('shrinking the photo');
@@ -128,6 +135,7 @@ export default function CameraScreen() {
       setVerdict(res.verdict);
       if (res.prompt) setJudgedPrompt(res.prompt);
       setStage('result');
+      announce([res.verdict.match ? MATCH_HEADLINE : MISS_HEADLINE, res.verdict.reason].filter(Boolean).join(' '));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong verifying your snap.');
       setStage('preview');
@@ -225,7 +233,12 @@ export default function CameraScreen() {
 
           <View style={styles.buttons}>
             {showRetake ? <Button label="Snap again" icon="camera" variant="cream" onPress={retake} /> : null}
-            <Button label="Done" variant={showRetake ? 'creamOutline' : 'cream'} onPress={close} />
+            {/* Cream text on red is too faint (3.6:1), so after a miss "Done" is a solid ink pill. */}
+            <Button
+              label="Done"
+              variant={!showRetake ? 'cream' : matched ? 'creamOutline' : 'ink'}
+              onPress={close}
+            />
           </View>
         </SafeAreaView>
       </View>
@@ -242,7 +255,7 @@ export default function CameraScreen() {
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
             {stage === 'verifying' ? (
-              <View style={styles.verifying} accessibilityLiveRegion="polite">
+              <View style={styles.verifying}>
                 <ActivityIndicator size="large" color={colors.tintText} />
                 <ThemedText type="subtitle">Checking your snap…</ThemedText>
                 <ThemedText themeColor="textSecondary">
@@ -352,13 +365,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239,226,218,0.25)',
   },
   shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: Palette.orange },
-  // Over the camera feed, errors sit on a dark pill in the dark theme's miss colour.
+  // Over the camera feed, errors sit on a solid ink pill in the dark theme's miss colour, so
+  // they stay readable (6.6:1) however bright the scene behind them is.
   errorText: {
     color: Colors.dark.miss,
     textAlign: 'center',
     fontSize: 15,
     fontWeight: '600',
-    backgroundColor: 'rgba(0,28,62,0.75)',
+    backgroundColor: Palette.ink,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: 14,

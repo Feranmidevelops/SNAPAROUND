@@ -68,6 +68,8 @@ export const Colors = {
     backgroundElement: '#FBEEE5',
     backgroundSelected: '#D3EBE6',
     border: '#CEC2BA',
+    // Outlines of fields and chips: at least 3:1 against the page so you can see where to tap.
+    fieldBorder: '#5A8297',
     tint: '#ED6335',
     tintText: '#B33A0B',
     onTint: '#001C3E',
@@ -88,6 +90,7 @@ export const Colors = {
     backgroundElement: '#00395D',
     backgroundSelected: '#0A4057',
     border: '#064C72',
+    fieldBorder: '#788794',
     tint: '#ED6335',
     tintText: '#FF8A5C',
     onTint: '#001C3E',

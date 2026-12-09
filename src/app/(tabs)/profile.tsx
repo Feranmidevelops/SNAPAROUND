@@ -210,7 +210,7 @@ function Chip({
         styles.chip,
         {
           backgroundColor: active ? colors.button : 'transparent',
-          borderColor: active ? colors.button : colors.border,
+          borderColor: active ? colors.button : colors.fieldBorder,
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
       ]}>
