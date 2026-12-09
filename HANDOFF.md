@@ -47,6 +47,7 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #14 | `fix/accessibility-majors` | Accessibility audit, major fixes: visible field outlines and labels, spoken errors and verdicts, two contrast failures |
 | #15 | `fix/accessibility-minors` | Accessibility audit, minor fixes: headings, hidden icons, scrolling at large text sizes, the app turns sideways |
 | #16 | `fix/security-hardening` | Security review follow-ups: old migrations refuse to re-run, keys kept out of `verify-snap`'s log, 8-character passwords and confirmed emails |
+| #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
 `verify-snap` is deployed from `fix/security-hardening` (#16). Apply new migrations with
