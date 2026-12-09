@@ -15,7 +15,7 @@ A living snapshot of where the build is. Full details in [docs/BUILD_PLAN.md](do
 
 86 pgTAP checks cover it (`supabase/tests/database/`).
 
-The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org, Central EU) has migrations `0001`–`0009` and `verify-snap` deployed. Supabase's security advisor shows only the three intended API functions.
+The new Supabase project `snaparound` (ref `mzfixpxayonyobewowmy`, personal org, Central EU) has migrations `0001`–`0010` and `verify-snap` deployed. Supabase's security advisor shows only the three intended API functions.
 
 **New look:** the app uses the Retro palette (PR #10). Navy and cream are the text and page, orange is the brand, yellow is for streaks, teal means a match and red a miss, in light and dark. Each colour's job is described at the top of `src/constants/theme.ts`.
 
@@ -33,7 +33,7 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 **First iPhone test fixes (PR #12):** the snap check now gives up after 45 seconds instead of spinning forever, the confirmation email opens the app instead of localhost, and signing in no longer flashes onboarding.
 
 ▶ **Next (needs you):**
-1. Apply the account-deletion migration once #18 is merged: `npx supabase db push --remote`. Before launch, turn on billing for the Gemini key's Google Cloud project (so Google doesn't use players' photos) and replace the key that was pasted in chat.
+1. Before launch, turn on billing for the Gemini key's Google Cloud project (so Google doesn't use players' photos) and replace the key that was pasted in chat.
 2. Set up an email provider (Authentication → SMTP): Supabase's built-in email only reaches your own team. Then in the dashboard: Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app. Then Authentication → Sign In / Providers → Email, turn **Confirm email** on and set the minimum password length to 8 (see `supabase/README.md`, step 5).
 3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code. Also try it sideways and with VoiceOver on (Settings → Accessibility → VoiceOver).
 

@@ -50,8 +50,7 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
 | #18 | `feat/account-deletion` | Delete account on Profile (`0010`, both stores require it), privacy policy and terms drafts in `docs/legal/` |
 
-The new project already runs most of this stack: migrations `0001`–`0009` are applied (`0010`,
-from #18, still needs `npx supabase db push --remote`) and
+The new project already runs the top of this stack: migrations `0001`–`0010` are applied and
 `verify-snap` is deployed from `feat/gemini-free-tier` (#17), with its `AI_API_KEY` set. Apply new migrations with
 `npx supabase db push --remote` (see `supabase/README.md`).
 
