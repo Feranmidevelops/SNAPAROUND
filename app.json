@@ -8,16 +8,25 @@
     "scheme": "snaparound",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "ng.com.feranmioyetunde.snaparound",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "ng.com.feranmioyetunde.snaparound",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#ED6335",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "output": "static",
@@ -30,7 +39,7 @@
         {
           "backgroundColor": "#064C72",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76,
+          "imageWidth": 120,
           "dark": {
             "backgroundColor": "#002B4F",
             "image": "./assets/images/splash-icon.png"
@@ -40,14 +49,28 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SNAPAROUND uses your location to place you on your state's leaderboard."
+          "locationWhenInUsePermission": "SNAPAROUND uses your location once, when you sign up, to suggest which state's leaderboard to join. Only the state is saved.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "SNAPAROUND uses your camera so you can snap the daily challenge.",
-          "recordAudioAndroid": false
+          "cameraPermission": "SNAPAROUND uses your camera so you can snap the daily challenge. Photos are checked and then thrown away.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#ED6335",
+          "enableRemoteNotifications": false
         }
       ],
       "expo-font",

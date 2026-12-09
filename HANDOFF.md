@@ -49,6 +49,7 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #16 | `fix/security-hardening` | Security review follow-ups: old migrations refuse to re-run, keys kept out of `verify-snap`'s log, 8-character passwords and confirmed emails |
 | #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
 | #18 | `feat/account-deletion` | Delete account on Profile (`0010`, both stores require it), privacy policy and terms drafts in `docs/legal/` |
+| #19 | `chore/store-builds` | Ready for store builds: app IDs, EAS build profiles, SNAPAROUND's own icon and splash, only the permissions the app uses (`docs/store-builds.md`) |
 
 The new project already runs the top of this stack: migrations `0001`–`0010` are applied and
 `verify-snap` is deployed from `feat/gemini-free-tier` (#17), with its `AI_API_KEY` set. Apply new migrations with
@@ -97,8 +98,9 @@ The new project already runs the top of this stack: migrations `0001`–`0010` a
 - **Phase 6** — RLS audit, input validation and rate limiting are done (security pass).
   Before launch: turn email confirmation on in the dashboard (sign-ups are free accounts with
   their own AI allowance; the app and `supabase/config.jsonc` already expect it), decide on an overall daily AI cap, and add device attestation (Play
-  Integrity / App Attest), since the server can't tell a camera shot from any JPEG. EAS
-  builds, TestFlight + Play internal: not started.
+  Integrity / App Attest), since the server can't tell a camera shot from any JPEG.
+  The app is set up for EAS builds (#19); running the first builds, TestFlight and Play
+  testing need your Expo, Apple and Google accounts: see `docs/store-builds.md`.
 
 ## How to run (Windows)
 1. `npm install`.
