@@ -50,7 +50,8 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
 
 The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
-`verify-snap` is deployed from `fix/security-hardening` (#16). Apply new migrations with
+`verify-snap` is deployed from `feat/gemini-free-tier` (#17); it answers
+"The photo checker isn't set up yet." until `AI_API_KEY` is set. Apply new migrations with
 `npx supabase db push --remote` (see `supabase/README.md`).
 
 ## What works today
