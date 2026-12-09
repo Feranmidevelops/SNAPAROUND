@@ -1,9 +1,11 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, useColorScheme, type TextInputProps } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
 
-export const ThemedTextInput = forwardRef<TextInput, TextInputProps>(function ThemedTextInput(
+// React Native 0.88's stricter types split the TextInput component from the instance a ref
+// receives, so the ref is typed as the instance.
+export const ThemedTextInput = forwardRef<ComponentRef<typeof TextInput>, TextInputProps>(function ThemedTextInput(
   { style, ...props },
   ref,
 ) {
