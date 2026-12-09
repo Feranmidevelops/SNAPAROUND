@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { supabase } from '@/lib/supabase';
@@ -97,7 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return error ? { error: error.message } : {};
       },
       async signUp(email, password) {
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        // The confirmation email's link opens the app on the sign-in screen: snaparound://
+        // in a real build, or exp://<your PC>:8081/--/ in Expo Go. Supabase only follows it
+        // if it's on the project's Redirect URLs list; otherwise it falls back to the Site URL.
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: Linking.createURL('/sign-in') },
+        });
         if (error) return { error: error.message };
         // When email confirmation is ON, no session is returned yet.
         return { needsConfirmation: !data.session };
