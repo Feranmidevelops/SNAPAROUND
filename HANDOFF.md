@@ -48,10 +48,11 @@ The work is a stack of pull requests, each based on the one before; none is merg
 | #15 | `fix/accessibility-minors` | Accessibility audit, minor fixes: headings, hidden icons, scrolling at large text sizes, the app turns sideways |
 | #16 | `fix/security-hardening` | Security review follow-ups: old migrations refuse to re-run, keys kept out of `verify-snap`'s log, 8-character passwords and confirmed emails |
 | #17 | `feat/gemini-free-tier` | Snaps checked by Gemini Flash-Lite (free tier) by default, `AI_*` secrets, `npm run try-model` to try the AI on a photo |
+| #18 | `feat/account-deletion` | Delete account on Profile (`0010`, both stores require it), privacy policy and terms drafts in `docs/legal/` |
 
-The new project already runs the top of this stack: migrations `0001`–`0009` are applied and
-`verify-snap` is deployed from `feat/gemini-free-tier` (#17); it answers
-"The photo checker isn't set up yet." until `AI_API_KEY` is set. Apply new migrations with
+The new project already runs most of this stack: migrations `0001`–`0009` are applied (`0010`,
+from #18, still needs `npx supabase db push --remote`) and
+`verify-snap` is deployed from `feat/gemini-free-tier` (#17), with its `AI_API_KEY` set. Apply new migrations with
 `npx supabase db push --remote` (see `supabase/README.md`).
 
 ## What works today
