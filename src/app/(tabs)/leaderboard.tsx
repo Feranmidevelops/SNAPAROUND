@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -85,14 +85,16 @@ export default function LeaderboardScreen() {
 
   if (state.phase === 'error') {
     return (
-      <ThemedView style={[styles.fill, styles.message, { paddingTop: topPad }]}>
+      <ThemedView style={styles.fill}>
         <StatusBar style="auto" />
-        <View style={styles.messageBody}>
-          <IconTile icon="cloud-offline" color={Palette.navy} />
-          <ThemedText type="subtitle">Couldn’t load the leaderboard</ThemedText>
-          <ThemedText themeColor="textSecondary">{state.message}</ThemedText>
-        </View>
-        <Button label="Try again" icon="refresh" onPress={() => load(true)} />
+        <ScrollView contentContainerStyle={[styles.message, { paddingTop: topPad }]}>
+          <View style={styles.messageBody}>
+            <IconTile icon="cloud-offline" color={Palette.navy} />
+            <ThemedText type="subtitle">Couldn’t load the leaderboard</ThemedText>
+            <ThemedText themeColor="textSecondary">{state.message}</ThemedText>
+          </View>
+          <Button label="Try again" icon="refresh" onPress={() => load(true)} />
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -101,15 +103,17 @@ export default function LeaderboardScreen() {
 
   if (!board.state) {
     return (
-      <ThemedView style={[styles.fill, styles.message, { paddingTop: topPad }]}>
+      <ThemedView style={styles.fill}>
         <StatusBar style="auto" />
-        <View style={styles.messageBody}>
-          <IconTile icon="trophy" color={Palette.navy} />
-          <ThemedText type="subtitle">No state yet</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Your state decides which leaderboard you’re on. Finish setting up your profile to join one.
-          </ThemedText>
-        </View>
+        <ScrollView contentContainerStyle={[styles.message, { paddingTop: topPad }]}>
+          <View style={styles.messageBody}>
+            <IconTile icon="trophy" color={Palette.navy} />
+            <ThemedText type="subtitle">No state yet</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Your state decides which leaderboard you’re on. Finish setting up your profile to join one.
+            </ThemedText>
+          </View>
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -200,7 +204,8 @@ function Row({ entry, colors }: { entry: LeaderboardEntry; colors: ThemeColors }
         <Text style={[styles.rankText, { color: podium ? Palette.ink : colors.text }]}>{entry.rank}</Text>
       </View>
       <View style={styles.nameCol}>
-        <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+        {/* Long names wrap rather than lose their end (and the "(you)") at large text sizes. */}
+        <ThemedText type="smallBold" style={styles.name}>
           {entry.username}
           {entry.isYou ? ' (you)' : ''}
         </ThemedText>
@@ -242,6 +247,8 @@ const styles = StyleSheet.create({
   onNavy: { color: Palette.cream },
   meCard: {
     flexDirection: 'row',
+    // At large text sizes the streak pill drops below the rank instead of spilling out.
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
@@ -282,7 +289,7 @@ const styles = StyleSheet.create({
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   streakText: { fontFamily: DisplayFont.heavy, fontSize: 20 },
   empty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three },
-  message: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
+  message: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
   messageBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   skeleton: { backgroundColor: 'rgba(239,226,218,0.18)', borderRadius: 999 },
   skeletonPill: { width: 150, height: 30 },

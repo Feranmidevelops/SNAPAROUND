@@ -7,7 +7,7 @@ import { ColorScreen } from '@/components/color-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
-import { Colors, DisplayFont, onBlock, Palette, Spacing } from '@/constants/theme';
+import { Colors, DisplayFont, DisplayMaxScale, onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { getStateLeaderboard } from '@/lib/leaderboard';
 import {
@@ -115,7 +115,7 @@ export default function ProfileScreen() {
             accessibilityLabel={
               streak ? `${current}-day streak. Best ${streak.longest}.` : 'Streak not loaded yet'
             }>
-            <Text style={[styles.streakNumber, { color: ON_BLOCK }]}>{streak ? current : '–'}</Text>
+            <Text style={[styles.streakNumber, { color: ON_BLOCK }]} maxFontSizeMultiplier={DisplayMaxScale}>{streak ? current : '–'}</Text>
             <View>
               <ThemedText type="smallBold" style={{ color: ON_BLOCK }}>
                 day streak

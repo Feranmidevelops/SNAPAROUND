@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -154,18 +154,20 @@ export default function CameraScreen() {
   if (!permission.granted) {
     return (
       <ThemedView style={styles.fill}>
-        <SafeAreaView style={styles.permContainer}>
-          <View style={styles.permBody}>
-            <IconTile icon="camera" color={Palette.orange} size={80} style={styles.tiltedTile} />
-            <ThemedText type="title">Let SNAPAROUND use your camera</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              You snap today’s prompt with the camera. The app never opens your photo library.
-            </ThemedText>
-          </View>
-          <View style={styles.buttons}>
-            <Button label="Allow camera" icon="camera" onPress={requestPermission} />
-            <Button label="Not now" variant="secondary" onPress={close} />
-          </View>
+        <SafeAreaView style={styles.fill}>
+          <ScrollView contentContainerStyle={styles.permContainer}>
+            <View style={styles.permBody}>
+              <IconTile icon="camera" color={Palette.orange} size={80} style={styles.tiltedTile} />
+              <ThemedText type="title">Let SNAPAROUND use your camera</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                You snap today’s prompt with the camera. The app never opens your photo library.
+              </ThemedText>
+            </View>
+            <View style={styles.buttons}>
+              <Button label="Allow camera" icon="camera" onPress={requestPermission} />
+              <Button label="Not now" variant="secondary" onPress={close} />
+            </View>
+          </ScrollView>
         </SafeAreaView>
       </ThemedView>
     );
@@ -182,65 +184,67 @@ export default function CameraScreen() {
     return (
       <View style={[styles.fill, { backgroundColor: block }]}>
         <StatusBar style="light" />
-        <SafeAreaView style={styles.resultContainer}>
-          <View style={styles.resultBody}>
-            <Pill
-              label={matched ? 'It’s a match' : 'Not a match'}
-              icon={matched ? 'checkmark-circle' : 'close-circle'}
-              color={Palette.cream}
-              textColor={Palette.ink}
-            />
-            {photoUri ? (
-              <View style={styles.polaroid}>
-                <Image source={{ uri: photoUri }} style={styles.polaroidPhoto} contentFit="cover" />
-                <Text style={styles.polaroidCaption} numberOfLines={1}>
-                  {prompt}
-                </Text>
-              </View>
-            ) : null}
-            <ThemedText type="title" style={{ color: ink }}>
-              {matched ? 'Nailed it!' : 'Not quite.'}
-            </ThemedText>
-            {verdict?.reason ? <ThemedText style={{ color: ink }}>{verdict.reason}</ThemedText> : null}
-
-            {daily ? (
-              daily.matched ? (
-                <Pill
-                  label={`${daily.currentStreak}-day streak`}
-                  icon="flame"
-                  color={colors.streak}
-                  textColor={colors.onStreak}
-                />
-              ) : daily.attemptsLeft > 0 ? (
-                <View style={styles.triesRow}>
-                  <Dots
-                    total={MAX_DAILY_ATTEMPTS}
-                    filled={daily.attemptsLeft}
-                    color={ink}
-                    label={`${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`}
-                  />
-                  {/* The dots beside it already say this to screen readers. */}
-                  <ThemedText type="smallBold" style={{ color: ink }} aria-hidden>
-                    {daily.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left today
-                  </ThemedText>
+        <SafeAreaView style={styles.fill}>
+          <ScrollView contentContainerStyle={styles.resultContainer} showsVerticalScrollIndicator={false}>
+            <View style={styles.resultBody}>
+              <Pill
+                label={matched ? 'It’s a match' : 'Not a match'}
+                icon={matched ? 'checkmark-circle' : 'close-circle'}
+                color={Palette.cream}
+                textColor={Palette.ink}
+              />
+              {photoUri ? (
+                <View style={styles.polaroid}>
+                  <Image source={{ uri: photoUri }} style={styles.polaroidPhoto} contentFit="cover" />
+                  <Text style={styles.polaroidCaption}>
+                    {prompt}
+                  </Text>
                 </View>
-              ) : (
-                <ThemedText type="smallBold" style={{ color: ink }}>
-                  That was your last try today. A new prompt lands tomorrow.
-                </ThemedText>
-              )
-            ) : null}
-          </View>
+              ) : null}
+              <ThemedText type="title" style={{ color: ink }}>
+                {matched ? 'Nailed it!' : 'Not quite.'}
+              </ThemedText>
+              {verdict?.reason ? <ThemedText style={{ color: ink }}>{verdict.reason}</ThemedText> : null}
 
-          <View style={styles.buttons}>
-            {showRetake ? <Button label="Snap again" icon="camera" variant="cream" onPress={retake} /> : null}
-            {/* Cream text on red is too faint (3.6:1), so after a miss "Done" is a solid ink pill. */}
-            <Button
-              label="Done"
-              variant={!showRetake ? 'cream' : matched ? 'creamOutline' : 'ink'}
-              onPress={close}
-            />
-          </View>
+              {daily ? (
+                daily.matched ? (
+                  <Pill
+                    label={`${daily.currentStreak}-day streak`}
+                    icon="flame"
+                    color={colors.streak}
+                    textColor={colors.onStreak}
+                  />
+                ) : daily.attemptsLeft > 0 ? (
+                  <View style={styles.triesRow}>
+                    <Dots
+                      total={MAX_DAILY_ATTEMPTS}
+                      filled={daily.attemptsLeft}
+                      color={ink}
+                      label={`${daily.attemptsLeft} of ${MAX_DAILY_ATTEMPTS} tries left today`}
+                    />
+                    {/* The dots beside it already say this to screen readers. */}
+                    <ThemedText type="smallBold" style={{ color: ink }} aria-hidden>
+                      {daily.attemptsLeft} of {MAX_DAILY_ATTEMPTS} tries left today
+                    </ThemedText>
+                  </View>
+                ) : (
+                  <ThemedText type="smallBold" style={{ color: ink }}>
+                    That was your last try today. A new prompt lands tomorrow.
+                  </ThemedText>
+                )
+              ) : null}
+            </View>
+
+            <View style={styles.buttons}>
+              {showRetake ? <Button label="Snap again" icon="camera" variant="cream" onPress={retake} /> : null}
+              {/* Cream text on red is too faint (3.6:1), so after a miss "Done" is a solid ink pill. */}
+              <Button
+                label="Done"
+                variant={!showRetake ? 'cream' : matched ? 'creamOutline' : 'ink'}
+                onPress={close}
+              />
+            </View>
+          </ScrollView>
         </SafeAreaView>
       </View>
     );
@@ -254,33 +258,36 @@ export default function CameraScreen() {
         <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
         <View style={styles.previewSpacer} />
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
-            {stage === 'verifying' ? (
-              <View style={styles.verifying}>
-                <ActivityIndicator size="large" color={colors.tintText} />
-                <ThemedText type="subtitle">Checking your snap…</ThemedText>
-                <ThemedText themeColor="textSecondary">
-                  Looking for {prompt}. This takes a few seconds.
-                </ThemedText>
-              </View>
-            ) : (
-              <>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Is this
-                </ThemedText>
-                <ThemedText type="subtitle">{prompt}?</ThemedText>
-                {error ? (
-                  <ThemedText type="small" themeColor="miss" accessibilityRole="alert">
-                    {error}
+          {/* With large text the sheet can be taller than the screen, so it scrolls. */}
+          <ScrollView style={styles.sheetScroll} bounces={false}>
+            <SafeAreaView edges={['bottom']} style={styles.sheetInner}>
+              {stage === 'verifying' ? (
+                <View style={styles.verifying}>
+                  <ActivityIndicator size="large" color={colors.tintText} />
+                  <ThemedText type="subtitle">Checking your snap…</ThemedText>
+                  <ThemedText themeColor="textSecondary">
+                    Looking for {prompt}. This takes a few seconds.
                   </ThemedText>
-                ) : null}
-                <View style={styles.buttons}>
-                  <Button label="Send it" icon="paper-plane" onPress={submit} />
-                  <Button label="Retake" variant="secondary" onPress={retake} />
                 </View>
-              </>
-            )}
-          </SafeAreaView>
+              ) : (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Is this
+                  </ThemedText>
+                  <ThemedText type="subtitle">{prompt}?</ThemedText>
+                  {error ? (
+                    <ThemedText type="small" themeColor="miss" accessibilityRole="alert">
+                      {error}
+                    </ThemedText>
+                  ) : null}
+                  <View style={styles.buttons}>
+                    <Button label="Send it" icon="paper-plane" onPress={submit} />
+                    <Button label="Retake" variant="secondary" onPress={retake} />
+                  </View>
+                </>
+              )}
+            </SafeAreaView>
+          </ScrollView>
         </View>
       </View>
     );
@@ -380,7 +387,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   previewSpacer: { flex: 1 },
-  sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32 },
+  sheet: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32 },
+  sheetScroll: { flexGrow: 0 },
   sheetInner: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
@@ -389,10 +397,10 @@ const styles = StyleSheet.create({
   },
   verifying: { gap: Spacing.two, paddingVertical: Spacing.three, alignItems: 'flex-start' },
   buttons: { gap: Spacing.two, marginTop: Spacing.two },
-  permContainer: { flex: 1, padding: Spacing.four, justifyContent: 'space-between' },
+  permContainer: { flexGrow: 1, padding: Spacing.four, justifyContent: 'space-between' },
   permBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   tiltedTile: { transform: [{ rotate: '-6deg' }] },
-  resultContainer: { flex: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
+  resultContainer: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
   resultBody: { flex: 1, justifyContent: 'center', gap: Spacing.three },
   polaroid: {
     alignSelf: 'center',

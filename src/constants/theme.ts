@@ -54,6 +54,13 @@ export function onBlock(block: string): string {
   }
 }
 
+/**
+ * The most that very large display text (the 50pt prompt, the 88pt streak) grows with the
+ * phone's text size setting. It starts far above body size, so doubling it would only push
+ * everything else off screen.
+ */
+export const DisplayMaxScale = 1.5;
+
 /** The display face for headlines and buttons, loaded in the root layout. */
 export const DisplayFont = {
   heavy: 'BricolageGrotesque_800ExtraBold',
