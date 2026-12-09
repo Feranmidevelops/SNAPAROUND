@@ -1,15 +1,16 @@
 import * as Location from 'expo-location';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ColorScreen } from '@/components/color-screen';
 import { StatePicker } from '@/components/state-picker';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { Dots } from '@/components/ui/dots';
+import { Pill } from '@/components/ui/pill';
 import { ThemedTextInput } from '@/components/ui/text-input';
 import { matchState } from '@/constants/states';
-import { Colors, Spacing } from '@/constants/theme';
+import { onBlock, Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { supabase } from '@/lib/supabase';
 
@@ -20,10 +21,11 @@ function validateUsername(name: string): string | null {
   return null;
 }
 
+const BLOCK = Palette.navy;
+const ON_BLOCK = onBlock(BLOCK);
+
 export default function OnboardingScreen() {
   const { completeOnboarding, signOut } = useAuth();
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const colors = Colors[scheme];
 
   const [username, setUsername] = useState('');
   const [state, setState] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export default function OnboardingScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setLocationNote('Location permission denied — pick your state manually below.');
+        setLocationNote("No location access, so pick your state from the list.");
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
@@ -50,12 +52,12 @@ export default function OnboardingScreen() {
       const matched = matchState(place?.region ?? place?.subregion);
       if (matched) {
         setState(matched);
-        setLocationNote(`Detected: ${matched}. Change it below if that's not right.`);
+        setLocationNote(`Looks like you're in ${matched}. Change it if that's wrong.`);
       } else {
-        setLocationNote("Couldn't match your state automatically — pick it manually below.");
+        setLocationNote("Couldn't tell which state you're in, so pick it from the list.");
       }
     } catch {
-      setLocationNote("Couldn't read your location — pick your state manually below.");
+      setLocationNote("Couldn't read your location, so pick your state from the list.");
     } finally {
       setDetecting(false);
     }
@@ -70,7 +72,7 @@ export default function OnboardingScreen() {
       return;
     }
     if (!state) {
-      setError('Please choose your state.');
+      setError('Choose your state.');
       return;
     }
 
@@ -82,7 +84,7 @@ export default function OnboardingScreen() {
     });
     if (available === false) {
       setSaving(false);
-      setError('That username is taken — try another.');
+      setError('That username is taken. Try another.');
       return;
     }
     const result = await completeOnboarding(trimmed, state);
@@ -92,61 +94,77 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="subtitle">Set up your profile</ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Pick a username and confirm your state — this decides your leaderboard.
+    <ColorScreen
+      block={BLOCK}
+      hero={
+        <>
+          <View style={styles.topRow}>
+            <Pill label="Step 2 of 2" color={Palette.cream} textColor={Palette.ink} />
+            <Pressable
+              onPress={signOut}
+              hitSlop={12}
+              accessibilityRole="button"
+              style={styles.signOut}>
+              <ThemedText type="smallBold" style={{ color: ON_BLOCK }}>
+                Sign out
+              </ThemedText>
+            </Pressable>
+          </View>
+          <Dots total={2} filled={2} color={ON_BLOCK} label="Step 2 of 2" />
+          <ThemedText type="title" style={{ color: ON_BLOCK }}>
+            Pick a name.{'\n'}Rep your state.
+          </ThemedText>
+          <ThemedText style={{ color: ON_BLOCK }}>
+            Your state is your team: every streak you build pushes it up the leaderboard.
+          </ThemedText>
+        </>
+      }>
+      <View style={styles.field}>
+        <ThemedText type="smallBold">Username</ThemedText>
+        <ThemedTextInput
+          placeholder="e.g. snapking"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username-new"
+          maxLength={20}
+          value={username}
+          onChangeText={setUsername}
+        />
+        <ThemedText type="small" themeColor="textSecondary">
+          3 to 20 letters, numbers or underscores.
         </ThemedText>
+      </View>
 
-        <View style={styles.field}>
-          <ThemedText type="smallBold">Username</ThemedText>
-          <ThemedTextInput
-            placeholder="e.g. snapking"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={20}
-            value={username}
-            onChangeText={setUsername}
-          />
-        </View>
-
-        <View style={styles.field}>
-          <ThemedText type="smallBold">State</ThemedText>
-          <Pressable onPress={detectLocation} disabled={detecting} style={styles.detectRow}>
-            {detecting ? (
-              <ActivityIndicator color={colors.tintText} />
-            ) : (
-              <ThemedText themeColor="tintText">📍 Detect my location</ThemedText>
-            )}
-          </Pressable>
-          <StatePicker value={state} onChange={setState} />
-          {locationNote && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {locationNote}
-            </ThemedText>
-          )}
-        </View>
-
-        {error && (
-          <ThemedText type="small" themeColor="miss">
-            {error}
+      <View style={styles.field}>
+        <ThemedText type="smallBold">State</ThemedText>
+        <StatePicker value={state} onChange={setState} />
+        <Button
+          label="Use my location"
+          icon="locate"
+          variant="secondary"
+          onPress={detectLocation}
+          loading={detecting}
+        />
+        {locationNote && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {locationNote}
           </ThemedText>
         )}
+      </View>
 
-        <View style={styles.actions}>
-          <Button label="Continue" onPress={onSubmit} loading={saving} />
-          <Button label="Sign out" variant="secondary" onPress={signOut} />
-        </View>
-      </SafeAreaView>
-    </ThemedView>
+      {error && (
+        <ThemedText type="small" themeColor="miss" accessibilityRole="alert">
+          {error}
+        </ThemedText>
+      )}
+
+      <Button label="Start playing" onPress={onSubmit} loading={saving} />
+    </ColorScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  safeArea: { flex: 1, padding: Spacing.four, gap: Spacing.three, justifyContent: 'center' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  signOut: { minHeight: 44, justifyContent: 'center' },
   field: { gap: Spacing.two },
-  detectRow: { paddingVertical: Spacing.one },
-  actions: { gap: Spacing.two, marginTop: Spacing.two },
 });
