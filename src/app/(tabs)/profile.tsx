@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,6 +9,15 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import {
+  disableDailyReminder,
+  formatReminderTime,
+  getReminderTime,
+  REMINDER_PRESETS,
+  setDailyReminder,
+  type ReminderTime,
+} from '@/lib/notifications';
+import { supabase } from '@/lib/supabase';
 
 function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -20,10 +31,67 @@ function Row({ label, value, hint }: { label: string; value: string; hint?: stri
   );
 }
 
+function sameTime(a: ReminderTime | null, b: ReminderTime | null) {
+  if (!a || !b) return a === b;
+  return a.hour === b.hour && a.minute === b.minute;
+}
+
 export default function ProfileScreen() {
   const { profile, session, signOut } = useAuth();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = Colors[scheme];
+
+  const [streak, setStreak] = useState<{ current: number; longest: number } | null>(null);
+  const [reminder, setReminder] = useState<ReminderTime | null>(null);
+  const [savingReminder, setSavingReminder] = useState(false);
+  const [reminderError, setReminderError] = useState<string | null>(null);
+
+  // Load the saved reminder time once.
+  useEffect(() => {
+    getReminderTime().then(setReminder);
+  }, []);
+
+  // Refresh the streak whenever Profile regains focus (e.g. after completing the daily).
+  const userId = session?.user?.id;
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      let active = true;
+      supabase
+        .from('user_progress')
+        .select('current_streak, longest_streak')
+        .eq('user_id', userId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (active && data) {
+            setStreak({ current: data.current_streak ?? 0, longest: data.longest_streak ?? 0 });
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
+
+  const chooseReminder = async (time: ReminderTime | null) => {
+    setReminderError(null);
+    setSavingReminder(true);
+    try {
+      if (!time) {
+        await disableDailyReminder();
+        setReminder(null);
+      } else {
+        const res = await setDailyReminder(time);
+        if (res.ok) setReminder(time);
+        else setReminderError(res.error);
+      }
+    } finally {
+      setSavingReminder(false);
+    }
+  };
+
+  const streakValue = streak ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'}` : '—';
+  const streakHint = streak && streak.longest > 0 ? `(best ${streak.longest})` : undefined;
 
   return (
     <ThemedView style={styles.container}>
@@ -37,14 +105,74 @@ export default function ProfileScreen() {
           <Row label="Username" value={profile?.username ?? '—'} />
           <Row label="State" value={profile?.state ?? '—'} />
           <Row label="Email" value={session?.user?.email ?? '—'} />
-          <Row label="Streak" value="0 days" hint="(Phase 3)" />
+          <Row label="Streak" value={streakValue} hint={streakHint} />
           <Row label="Rank" value="—" hint="(Phase 5)" />
+        </ThemedView>
+
+        {/* Daily reminder */}
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <View style={styles.reminderHeader}>
+            <Ionicons name="notifications-outline" size={20} color={colors.tint} />
+            <ThemedText type="smallBold">Daily reminder</ThemedText>
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            {reminder ? `On · every day at ${formatReminderTime(reminder)}` : 'Off — pick a time to get nudged.'}
+          </ThemedText>
+          <View style={styles.chips}>
+            <Chip label="Off" active={!reminder} disabled={savingReminder} onPress={() => chooseReminder(null)} colors={colors} />
+            {REMINDER_PRESETS.map((t) => (
+              <Chip
+                key={`${t.hour}:${t.minute}`}
+                label={formatReminderTime(t)}
+                active={sameTime(reminder, t)}
+                disabled={savingReminder}
+                onPress={() => chooseReminder(t)}
+                colors={colors}
+              />
+            ))}
+          </View>
+          {reminderError ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {reminderError}
+            </ThemedText>
+          ) : null}
         </ThemedView>
 
         <View style={styles.spacer} />
         <Button label="Sign out" variant="secondary" onPress={signOut} />
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+function Chip({
+  label,
+  active,
+  disabled,
+  onPress,
+  colors,
+}: {
+  label: string;
+  active: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  colors: (typeof Colors)['light'];
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: active ? colors.tint : colors.backgroundSelected,
+          opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+        },
+      ]}>
+      <ThemedText type="small" style={{ color: active ? '#ffffff' : colors.text, fontWeight: '600' }}>
+        {label}
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -67,5 +195,12 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.five,
+  },
   spacer: { flex: 1 },
 });
