@@ -1,56 +1,94 @@
-# Welcome to your Expo app 👋
+# SNAPAROUND
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A daily photo game for iPhone and Android. Everyone gets the same prompt each day, such as "a plate of food" or "something yellow". You find it, snap it with the camera, and a vision model decides whether you found it. Keep your streak going and climb the leaderboard for your state.
 
-## Get started
+![The sign in screen, a matched daily snap, and a player's profile](docs/images/screens.jpg)
 
-1. Install dependencies
+**Status: beta.** The daily game, streaks, state leaderboards and accounts work on real phones through Expo Go. The Arcade tab is a placeholder for a later phase, and the app is not in the stores yet. [PROGRESS.md](PROGRESS.md) has the details.
+
+## How it plays
+
+- One prompt a day, the same for everyone. It changes at midnight, Lagos time.
+- Photos come from the camera only. There is no gallery upload.
+- You get three tries a day. A match grows your streak, and a missed day ends it.
+- You are ranked against players in your own Nigerian state, which is set from your location when you sign up.
+- You can turn on a daily reminder. It needs a development build, because Expo Go can't schedule notifications on Android.
+
+## How it works
+
+```
+App (Expo, React Native)
+  |  sign in, read today's prompt, send a photo
+  v
+Supabase
+  |-- Auth
+  |-- Postgres, with row level security on every table
+  '-- Edge Function: verify-snap
+        counts the try, looks up today's prompt,
+        asks the vision model, records the result and the streak
+          |
+          v
+        Vision model: Gemini Flash-Lite by default,
+        or any OpenAI-compatible provider through AI_BASE_URL
+```
+
+- The app never reports its own result. It sends only the photo, and `verify-snap` judges it against the server's prompt and writes the result through server-only functions.
+- Players can read only their own rows and cannot write game state.
+- The AI key is a Supabase secret and never ships in the app. Each player gets `AI_CALLS_PER_DAY` checks a day (10 by default).
+- 96 pgTAP checks in [`supabase/tests/database`](supabase/tests/database) cover table access, daily verdicts, streaks and account deletion.
+
+## Accessibility
+
+The app was audited against WCAG 2.1 AA, and all 15 findings are fixed:
+
+- Fields have visible labels and outlines.
+- Errors and the snap verdict are read aloud.
+- Headings are marked for screen readers.
+- Every screen scrolls at 200% text size.
+- The app works sideways.
+
+It has been checked on the Android emulator, but not yet with VoiceOver or TalkBack.
+
+## Tech
+
+- **App:** Expo SDK 58, React Native 0.88, React 19.3, Expo Router and TypeScript.
+- **Device:** expo-camera, expo-image-manipulator, expo-location and expo-notifications.
+- **Backend:** Supabase Auth, Postgres with row level security, and Edge Functions on Deno.
+- **AI:** Gemini Flash-Lite through an OpenAI-compatible API.
+- **Testing and builds:** pgTAP for the database tests, and EAS for store builds.
+
+## Run it
+
+You need Node, a Supabase project, and the Expo Go app on the latest SDK (58).
+
+1. Install the dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Copy `.env.example` to `.env`, then fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Use the publishable key (`sb_publishable_...`), never the secret key.
+3. Start the dev server, then scan the QR code with Expo Go:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+To run your own backend:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Set up the database with [supabase/README.md](supabase/README.md).
+- Deploy `verify-snap` with [supabase/functions/README.md](supabase/functions/README.md).
+- Try the vision model on a photo with `npm run try-model`.
+- Run the database tests with `npx supabase test db`.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Project notes
 
-## Get a fresh project
+- [PROGRESS.md](PROGRESS.md): where the build is now
+- [HANDOFF.md](HANDOFF.md): onboarding for a developer picking it up
+- [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md): the full roadmap
+- [docs/store-builds.md](docs/store-builds.md): making iOS and Android builds with EAS
+- [docs/devlog](docs/devlog): build-in-public posts
 
-When you're ready, run:
+## Built by
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Feranmi Oyetunde · [feranmioyetunde.com.ng](https://feranmioyetunde.com.ng)
