@@ -5,10 +5,10 @@ icon, name, IDs and permissions, built and signed. That's done in the cloud by
 [EAS Build](https://docs.expo.dev/build/introduction/). EAS can't build locally on Windows.
 
 ## What's set up
-- **App ID** `com.feranmidevelops.snaparound` on both stores (`ios.bundleIdentifier` and
-  `android.package` in `app.json`). **Once a build with this ID is uploaded to a store, it can
-  never change.** If you'd rather use another one (a company domain, say), change both
-  before the first upload.
+- **App ID** `ng.com.feranmioyetunde.snaparound` on both stores (`ios.bundleIdentifier` and
+  `android.package` in `app.json`): `snaparound.feranmioyetunde.com.ng` written backwards, the
+  usual way to build an ID from a domain you own. **Once a build with this ID is uploaded to
+  a store, it can never change.**
 - **Versions.** `version` in `app.json` (now `1.0.0`) is what players see; raise it for each
   store release. The build numbers the stores also need are kept by EAS and go up by
   themselves on every production build.
