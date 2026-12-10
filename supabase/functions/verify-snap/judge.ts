@@ -146,10 +146,14 @@ export async function judge(
   }
 
   let content = "";
+  // Why the model stopped. "length" means it ran out of tokens before finishing the reply.
+  let finishReason = "";
   try {
     const data = await aiResp.json();
-    const raw = data?.choices?.[0]?.message?.content;
+    const choice = data?.choices?.[0];
+    const raw = choice?.message?.content;
     content = typeof raw === "string" ? raw : "";
+    finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "";
   } catch {
     return { ok: false, error: "Could not read the vision model response.", handBack: true };
   }
@@ -162,7 +166,10 @@ export async function judge(
     if (!value || typeof value !== "object") throw new Error("not an object");
     parsed = value;
   } catch {
-    console.error("Unparseable model content:", content.slice(0, 500));
+    console.error(
+      `Unparseable model content (finish_reason: ${finishReason || "none"}):`,
+      content.slice(0, 500),
+    );
     return { ok: false, error: "Could not parse the vision model response.", handBack: false };
   }
 
