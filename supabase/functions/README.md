@@ -54,7 +54,7 @@ terminal window only.
 | Secret | Default | What it does |
 | --- | --- | --- |
 | `AI_API_KEY` | required | Key for the vision model. |
-| `AI_MODEL` | `gemini-3.5-flash-lite` | Any vision-capable chat model from the provider. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | A vision-capable chat model from the provider. On OpenAI, not a reasoning model (see below). |
 | `AI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible Chat Completions endpoint works, so another provider can be tried with secrets alone. |
 | `AI_CALLS_PER_DAY` | `10` | Photo checks each player gets per day (Lagos time). A try handed back after a model failure still uses one. |
 
@@ -68,7 +68,9 @@ testing. Two catches:
 - Players in the EU, UK or Switzerland may only be served with a paid key.
 
 **Another provider.** Set `AI_BASE_URL`, `AI_MODEL` and that provider's key in `AI_API_KEY`.
-For OpenAI: `https://api.openai.com/v1` and `gpt-4o-mini`. The provider must accept photos
+For OpenAI: `https://api.openai.com/v1` and `gpt-4o-mini` (or `gpt-4.1-mini`). OpenAI's
+reasoning models, such as the `gpt-5` family and the o-series, reject this request
+(`max_tokens` and `temperature`), so every check would fail. The provider must accept photos
 and JSON Schema replies (`response_format` of type `json_schema`); try it with
 `npm run try-model` first.
 

@@ -88,6 +88,11 @@ before the app can go to production.
    ```
    npx eas-cli@latest submit --platform ios
    ```
+3. Watch for an email from Apple about a "missing purpose string" for the microphone
+   (ITMS-90683). The app never records sound, so it has no microphone message, but the
+   camera library can also record video. If Apple asks, set `microphonePermission` in the
+   `expo-camera` plugin in `app.json` to a short, honest message instead of `false` (for
+   example "SNAPAROUND doesn't record sound."), then build again.
 
 ## Before the first store release
 - Publish the privacy policy and terms (see `docs/legal/README.md`) and put their links in

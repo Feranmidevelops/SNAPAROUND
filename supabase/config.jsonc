@@ -190,9 +190,11 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // The app's own links, so the confirmation email opens it: Expo Go in development, the
-    // installed app (scheme "snaparound" in app.json) after that.
-    "additional_redirect_urls": ["https://127.0.0.1:3000", "exp://**", "snaparound://**"],
+    // The app's own sign-in link, so the confirmation email opens it: the installed app
+    // (snaparound:///sign-in) and Expo Go on the Android emulator. Keep these exact: a wildcard
+    // such as exp://** lets anyone have a reset or magic link send a player's login to a
+    // server of their choosing.
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "snaparound:///sign-in", "exp://10.0.2.2:8081/--/sign-in"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.

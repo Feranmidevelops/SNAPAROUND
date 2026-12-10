@@ -84,8 +84,17 @@ Every account gets its own daily allowance of paid AI checks, so accounts need a
 address and a password that's hard to guess:
 - **Authentication → Sign In / Providers → Email**: turn **Confirm email** ON, set
   **Minimum password length** to 8, and save.
-- **Authentication → URL Configuration → Redirect URLs**: add `exp://**` and
-  `snaparound://**`, so the confirmation email opens the app (Expo Go, then the installed app).
+- **Authentication → URL Configuration → Redirect URLs**: add exactly
+  `snaparound:///sign-in` (three slashes), so the confirmation email opens the installed app.
+  While you test in Expo Go, also add your computer's Expo address, as `npx expo start`
+  prints it, followed by `/--/sign-in` (for example `exp://192.168.88.56:8081/--/sign-in`),
+  and remove it before launch. Without it the email still confirms the account; the link
+  just doesn't open the app.
+
+  Never add wildcards such as `exp://**` or `snaparound://**`. Anyone can ask Supabase to
+  email one of your players a password-reset or sign-in link, and choose where that link
+  sends them, as long as the address is on this list. With `exp://**`, the link can send the
+  player's login to the attacker's own Expo project.
 
 After signing up, the app asks the player to open the link in the email, then sign in.
 `supabase/config.jsonc` uses the same settings for a local stack, where the emails land in
