@@ -34,7 +34,7 @@ Checked on the Android emulator; not yet with VoiceOver or TalkBack.
 
 ▶ **Next (needs you):**
 1. Before launch, turn on billing for the Gemini key's Google Cloud project (so Google doesn't use players' photos) and replace the key that was pasted in chat.
-2. Set up an email provider (Authentication → SMTP): Supabase's built-in email only reaches your own team. Then in the dashboard: Authentication → URL Configuration → Redirect URLs, add `exp://**` and `snaparound://**` so the confirmation email opens the app. Then Authentication → Sign In / Providers → Email, turn **Confirm email** on and set the minimum password length to 8 (see `supabase/README.md`, step 5).
+2. Set up an email provider (Authentication → SMTP): Supabase's built-in email only reaches your own team. Then in the dashboard: Authentication → URL Configuration → Redirect URLs, add exactly `snaparound:///sign-in`, plus your Expo Go address while testing (never `exp://**`: see the warning there). Then Authentication → Sign In / Providers → Email, turn **Confirm email** on and set the minimum password length to 8 (see `supabase/README.md`, step 5).
 3. Try the app on your iPhone: install Expo Go from the App Store, run `npx expo start` and scan the QR code. Also try it sideways and with VoiceOver on (Settings → Accessibility → VoiceOver).
 
 ## Phase checklist
