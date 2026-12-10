@@ -158,7 +158,7 @@ async function dailySnap(userId: string, imageBase64: string): Promise<Response>
   const judged = await judge(AI, imageBase64, prompt);
   if (!judged.ok && judged.handBack) {
     await refund();
-    return json({ error: judged.error }, 502);
+    return json({ error: `${judged.error} This didn't use one of your tries.` }, 502);
   }
   const result = judged.ok
     ? judged

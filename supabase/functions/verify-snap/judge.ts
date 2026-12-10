@@ -19,9 +19,21 @@ export type AiSettings = {
   apiKey: string;
   baseUrl: string;
   model: string;
-  /** Give up after this long, so a hung request can hand the try back. */
+  /** Give up after this long, retries included, so a hung request can hand the try back. */
   timeoutMs: number;
 };
+
+// A busy or briefly failing provider (such as Gemini's "high demand" 503, or a rate limit)
+// often answers a moment later, so ask again, up to twice, within the same time limit.
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRY_DELAYS_MS = [1_000, 2_500];
+// Don't start another try at the model with less time than this left.
+const MIN_ATTEMPT_MS = 4_000;
+
+// What the player sees. The status and the provider's own message go to the logs only.
+const UNREACHABLE = "Couldn't reach the photo checker.";
+const BUSY = "The photo checker is busy right now. Try again in a minute.";
+const BROKEN = "The photo checker isn't working right now.";
 
 export type Judgement =
   | { ok: true; match: boolean; confidence: number; reason: string }
@@ -124,25 +136,36 @@ export async function judge(
   imageBase64: string,
   target: string,
 ): Promise<Judgement> {
+  const body = JSON.stringify(buildRequest(ai, imageBase64, target));
+  const deadline = Date.now() + ai.timeoutMs;
   let aiResp: Response;
-  try {
-    aiResp = await fetch(`${ai.baseUrl}/chat/completions`, {
-      signal: AbortSignal.timeout(ai.timeoutMs),
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${ai.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(buildRequest(ai, imageBase64, target)),
-    });
-  } catch (_e) {
-    return { ok: false, error: "Could not reach the vision model.", handBack: true };
-  }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      aiResp = await fetch(`${ai.baseUrl}/chat/completions`, {
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ai.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body,
+      });
+    } catch (_e) {
+      return { ok: false, error: UNREACHABLE, handBack: true };
+    }
+    if (aiResp.ok) break;
 
-  if (!aiResp.ok) {
     const detail = await aiResp.text().catch(() => "");
-    console.error("AI provider error", aiResp.status, hideKeys(detail, ai.apiKey).slice(0, 500));
-    return { ok: false, error: `Vision model error (${aiResp.status}).`, handBack: true };
+    console.error(
+      `AI provider error ${aiResp.status} (try ${attempt + 1})`,
+      hideKeys(detail, ai.apiKey).slice(0, 500),
+    );
+    const busy = RETRY_STATUSES.has(aiResp.status);
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (!busy || delay === undefined || deadline - Date.now() - delay < MIN_ATTEMPT_MS) {
+      return { ok: false, error: busy ? BUSY : BROKEN, handBack: true };
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
 
   let content = "";
@@ -155,7 +178,7 @@ export async function judge(
     content = typeof raw === "string" ? raw : "";
     finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "";
   } catch {
-    return { ok: false, error: "Could not read the vision model response.", handBack: true };
+    return { ok: false, error: BROKEN, handBack: true };
   }
 
   let parsed: { match?: unknown; confidence?: unknown; reason?: unknown };
